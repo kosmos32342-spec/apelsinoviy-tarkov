@@ -1,0 +1,2927 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>АПЕЛЬСИН × EFT — Season 2: UNTAR Control</title>
+<style>
+  :root {
+    --bg: #080f1a;
+    --bg-panel: #0f1928;
+    --bg-card: #142236;
+    --bg-card-hover: #1a2c44;
+    --border: #233752;
+    --border-bright: #335075;
+    --text: #e8f1fb;
+    --text-muted: #93abc7;
+    --text-dim: #627b99;
+    --untar: #38bdf8;
+    --untar-dim: rgba(56, 189, 248, 0.16);
+    --untar-glow: rgba(56, 189, 248, 0.35);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245, 158, 11, 0.16);
+    --amber-glow: rgba(245, 158, 11, 0.35);
+    --green: #34d399;
+    --green-dim: rgba(52, 211, 153, 0.15);
+    --red: #f87171;
+    --red-dim: rgba(248, 113, 113, 0.15);
+    --cyan: #38bdf8;
+    --cyan-dim: rgba(56, 189, 248, 0.16);
+    --yellow: #fbbf24;
+    --yellow-dim: rgba(251, 191, 36, 0.15);
+    --mono: 'Consolas', 'Cascadia Mono', 'SFMono-Regular', Menlo, monospace;
+    --sans: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+  body {
+    background-image:
+      radial-gradient(circle at 18% 0%, rgba(56, 189, 248, 0.12), transparent 42%),
+      radial-gradient(circle at 86% 8%, rgba(245, 158, 11, 0.08), transparent 36%),
+      linear-gradient(rgba(56, 189, 248, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 189, 248, 0.03) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+  }
+  #snowCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+  .app { max-width: 1440px; margin: 0 auto; padding: 16px 20px 60px; position: relative; z-index: 2; }
+
+  /* HUD */
+  .hud {
+    background: linear-gradient(180deg, rgba(16, 30, 49, 0.96) 0%, rgba(11, 20, 34, 0.96) 100%);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--untar);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.5), 0 0 24px rgba(56, 189, 248, 0.08);
+  }
+  .hud-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-avatar {
+    width: 48px; height: 48px; border-radius: 50%;
+    border: 2px solid var(--amber);
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45), 0 0 14px rgba(56, 189, 248, 0.28);
+    overflow: hidden; background: linear-gradient(135deg, #f59e0b 0%, #c2410c 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; flex-shrink: 0;
+  }
+  .brand-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .brand h1 { margin: 0; font-size: 17.5px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .season-pill {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    padding: 2px 7px; border-radius: 4px;
+    background: var(--untar-dim); color: var(--untar);
+    border: 1px solid rgba(56, 189, 248, 0.5); letter-spacing: 0.6px;
+  }
+  .yt-btn {
+    background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.55);
+    color: #fca5a5; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .yt-btn:hover { background: rgba(239, 68, 68, 0.3); color: #fff; }
+  .brand .sub { font-size: 11.5px; color: var(--text-muted); font-family: var(--mono); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .db-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 1px 7px; border-radius: 4px;
+    font-size: 11px; font-family: var(--mono);
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.04);
+    color: var(--text-muted);
+  }
+  .db-badge.live { border-color: rgba(76,175,115,0.5); color: var(--green); background: var(--green-dim); }
+  .db-badge.loading { border-color: var(--amber); color: var(--amber); background: var(--amber-dim); }
+  .db-badge.fallback { border-color: rgba(229,184,75,0.5); color: var(--yellow); background: var(--yellow-dim); }
+
+  .hud-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .mode-select {
+    background: var(--bg);
+    border: 1px solid var(--amber);
+    color: var(--amber);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--sans);
+    outline: none;
+    cursor: pointer;
+  }
+  .stat-input-group {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 8px;
+  }
+  .stat-input-group label { font-size: 11px; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px; white-space: nowrap; }
+  .stat-input-group input[type="number"] {
+    background: transparent; border: none; color: var(--amber);
+    font-family: var(--mono); font-weight: 700; font-size: 15px;
+    width: 58px; outline: none; text-align: right;
+  }
+  .stat-input-group input.xp-input { width: 100px; }
+
+  .toggle-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--bg);
+    color: var(--text-muted); font-size: 12px;
+    cursor: pointer; user-select: none; transition: all 0.15s;
+  }
+  .toggle-pill:hover { border-color: var(--border-bright); color: var(--text); }
+  .toggle-pill.active { background: var(--amber-dim); border-color: var(--amber); color: var(--amber); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 11px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--bg-card);
+    color: var(--text); font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; font-family: var(--sans);
+    text-decoration: none;
+  }
+  .btn:hover { background: var(--bg-card-hover); border-color: var(--border-bright); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-amber { background: var(--amber); color: #111317; border-color: var(--amber); }
+  .btn-amber:hover { background: #e1b36b; border-color: #e1b36b; }
+  .btn-green { background: var(--green-dim); color: var(--green); border-color: var(--green); }
+  .btn-green:hover { background: rgba(76,175,115,0.28); }
+  .btn-cyan { background: var(--cyan-dim); color: var(--cyan); border-color: var(--cyan); }
+  .btn-cyan:hover { background: rgba(91,192,222,0.25); }
+  .btn-danger { color: var(--red); border-color: rgba(217,83,79,0.45); background: var(--red-dim); }
+  .btn-danger:hover { background: rgba(217,83,79,0.28); }
+  .btn-sm { padding: 4px 8px; font-size: 11px; }
+  .star-btn {
+    width: 24px; height: 24px; border-radius: 5px;
+    border: 1px solid var(--border); background: var(--bg);
+    color: var(--text-dim); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 14px; line-height: 1; transition: all 0.12s; flex-shrink: 0;
+  }
+  .star-btn:hover { border-color: var(--amber); color: var(--amber); }
+  .star-btn.active { background: var(--amber-dim); border-color: var(--amber); color: var(--amber); }
+  .plan-map-group { background: var(--bg-card); border: 1px solid var(--border); border-left: 3px solid var(--amber); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; }
+  .plan-map-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .plan-map-title { font-size: 16px; font-weight: 800; }
+  .quest-row {
+    display: grid;
+    grid-template-columns: 56px 1.4fr 125px 115px 68px 90px 1.5fr auto;
+    gap: 10px; align-items: center;
+    padding: 9px 12px; background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 6px; margin-bottom: 6px; transition: all 0.12s;
+  }
+  .quest-row.is-starred { border-color: rgba(212,163,89,0.55); background: rgba(212,163,89,0.06); }
+  .quest-row.indent-1 { margin-left: 22px; border-left: 2px solid var(--amber); }
+  .quest-row.indent-2 { margin-left: 44px; border-left: 2px solid var(--amber); }
+  .quest-row.indent-3 { margin-left: 64px; border-left: 2px solid var(--amber); }
+  @media (max-width: 760px) {
+    .quest-row.indent-1 { margin-left: 12px; }
+    .quest-row.indent-2 { margin-left: 24px; }
+    .quest-row.indent-3 { margin-left: 34px; }
+  }
+  .row-actions { display: inline-flex; gap: 4px; align-items: center; }
+  @media (max-width: 980px) {
+    .quest-row { grid-template-columns: 54px 1fr auto; gap: 6px; }
+    .quest-row .qr-hide-sm { display: none; }
+  }
+
+  /* Milestone bar */
+  .milestone-wrap { margin-top: 6px; }
+  .milestone-meta { display: flex; flex-wrap: wrap; justify-content: space-between; font-size: 12px; font-family: var(--mono); color: var(--text-muted); margin-bottom: 6px; }
+  .milestone-meta strong { color: var(--amber); }
+  .progress-track { position: relative; height: 12px; background: #0a0c0f; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #9d7438 0%, var(--amber) 60%, #e9c27a 100%); width: 0%; transition: width 0.35s ease; box-shadow: 0 0 12px var(--amber-glow); }
+  .progress-fill.green { background: linear-gradient(90deg, #2e7d50, var(--green)); box-shadow: none; }
+  .progress-fill.cyan { background: linear-gradient(90deg, #2b7b94, var(--cyan)); box-shadow: none; }
+  .milestones-labels { position: relative; height: 22px; margin-top: 4px; font-size: 11px; font-family: var(--mono); color: var(--text-dim); }
+  .ms-mark { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .ms-mark.left { transform: translateX(0); left: 0 !important; }
+  .ms-mark.right { transform: translateX(-100%); left: 100% !important; }
+  .ms-mark.reached { color: var(--green); font-weight: 700; }
+
+  /* Tabs */
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  .tab-btn {
+    padding: 9px 16px; background: var(--bg-panel); border: 1px solid var(--border);
+    border-radius: 6px; color: var(--text-muted); font-size: 13px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); border-color: var(--border-bright); }
+  .tab-btn.active { background: var(--amber-dim); border-color: var(--amber); color: var(--amber); }
+  .tab-count { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 10px; background: rgba(255,255,255,0.06); color: var(--text-muted); }
+  .tab-btn.active .tab-count { background: rgba(212,163,89,0.22); color: var(--amber); }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; animation: fadeIn 0.18s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Grid & panels */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 1100px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } .grid-3 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 760px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+  .panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+  .panel-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .panel-title { margin: 0; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--amber); display: flex; align-items: center; gap: 8px; }
+
+  /* Hero Raid Card */
+  .hero-raid {
+    background: linear-gradient(135deg, rgba(212,163,89,0.12) 0%, rgba(20,24,30,0.96) 55%);
+    border: 1px solid var(--amber); border-radius: var(--radius); padding: 18px; margin-bottom: 14px;
+  }
+  .hero-raid-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+  .hero-map-name { font-size: 24px; font-weight: 800; letter-spacing: 0.4px; margin: 2px 0; }
+  .hero-kicker { font-family: var(--mono); font-size: 11px; text-transform: uppercase; color: var(--amber); letter-spacing: 1px; }
+  .hero-stats { display: flex; gap: 14px; font-family: var(--mono); }
+  .hero-stat { text-align: right; background: rgba(0,0,0,0.3); border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px; }
+  .hero-stat .val { font-size: 18px; font-weight: 700; color: var(--amber); display: block; }
+  .hero-stat .lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
+
+  .kpi-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
+  .kpi-card .lbl { font-size: 11px; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.4px; }
+  .kpi-card .val { font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--text); margin: 4px 0 6px; }
+  .kpi-card .note { font-size: 11px; color: var(--text-dim); font-family: var(--mono); }
+
+  /* Badges */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 7px; border-radius: 4px;
+    font-size: 11px; font-weight: 600; font-family: var(--mono);
+    white-space: nowrap; border: 1px solid transparent;
+  }
+  .b-easy { background: var(--green-dim); color: var(--green); border-color: rgba(76,175,115,0.35); }
+  .b-medium { background: var(--yellow-dim); color: var(--yellow); border-color: rgba(229,184,75,0.35); }
+  .b-hard { background: var(--red-dim); color: var(--red); border-color: rgba(217,83,79,0.35); }
+  .b-kappa { background: var(--cyan-dim); color: var(--cyan); border-color: rgba(91,192,222,0.45); }
+  .b-map { background: rgba(255,255,255,0.06); color: var(--text-muted); border-color: var(--border); }
+  .b-trader { background: rgba(255,255,255,0.05); color: var(--text); border-color: var(--border); }
+  .b-xp { background: var(--amber-dim); color: var(--amber); border-color: rgba(212,163,89,0.35); }
+  .b-season { background: rgba(212,163,89,0.22); color: #f0c471; border-color: rgba(212,163,89,0.65); }
+  .b-story { background: rgba(156,106,222,0.2); color: #cfb2f5; border-color: rgba(156,106,222,0.6); }
+  .quest-row.is-season { border-left: 3px solid var(--amber); }
+  .quest-row.is-story { border-left: 3px solid #9c6ade; }
+
+  /* Quest Cards */
+  .quest-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px; display: flex; flex-direction: column; gap: 8px; transition: all 0.15s;
+  }
+  .quest-card:hover { background: var(--bg-card-hover); border-color: var(--border-bright); }
+  .quest-card.is-kappa { border-left: 3px solid var(--cyan); }
+  .qc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .qc-title { font-weight: 700; font-size: 14px; color: var(--text); cursor: pointer; }
+  .qc-title:hover { color: var(--amber); }
+  .qc-meta { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .qc-obj { font-size: 12.5px; color: var(--text-muted); }
+  .qc-obj-list { font-size: 12px; color: var(--text-muted); line-height: 1.32; }
+  .qc-obj-line { margin-bottom: 2px; }
+  .cnt-hl { color: var(--amber); font-family: var(--mono); font-weight: 700; }
+  .fir-hl { color: var(--cyan); font-family: var(--mono); font-weight: 700; font-size: 10.5px; }
+  .done-details { margin-top: 8px; border-top: 1px dashed var(--border); padding-top: 6px; }
+  .done-details summary { cursor: pointer; font-family: var(--mono); font-size: 12px; color: var(--green); user-select: none; padding: 3px 4px; }
+  .done-details summary:hover { color: #72d699; }
+  .guide-box { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.5; max-height: 360px; overflow-y: auto; overscroll-behavior: contain; }
+  .guide-box h5 { margin: 10px 0 4px; color: var(--amber); font-size: 13px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.4px; }
+  .guide-box h5:first-child { margin-top: 0; }
+  .guide-box p { margin: 4px 0 8px; color: var(--text); }
+  .req-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .req-card { background: var(--bg-card); border: 1px solid var(--border); border-left: 3px solid var(--amber); border-radius: 6px; padding: 8px 10px; font-size: 12.5px; }
+  .req-card.keys { border-left-color: var(--yellow); }
+  .req-card.bring { border-left-color: var(--cyan); }
+  .req-card .req-lbl { font-size: 11px; text-transform: uppercase; font-family: var(--mono); color: var(--text-muted); margin-bottom: 4px; }
+  .qc-reason { font-size: 11px; font-family: var(--mono); color: var(--amber); background: rgba(212,163,89,0.08); padding: 3px 7px; border-radius: 4px; border: 1px solid rgba(212,163,89,0.2); }
+  .qc-actions { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: auto; padding-top: 4px; }
+
+  /* Compact quest row */
+  /* overridden above with star + check columns */
+
+  .check-btn {
+    width: 24px; height: 24px; border-radius: 5px;
+    border: 1px solid var(--border-bright); background: var(--bg);
+    color: transparent; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 800; transition: all 0.12s;
+  }
+  .check-btn:hover { border-color: var(--green); }
+  .check-btn.checked { background: var(--green); border-color: var(--green); color: #0b140f; }
+
+  /* Maps grid */
+  .map-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 13px; cursor: pointer; transition: all 0.15s;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .map-card:hover { border-color: var(--border-bright); background: var(--bg-card-hover); }
+  .map-card.selected { border-color: var(--amber); background: linear-gradient(180deg, rgba(212,163,89,0.12), var(--bg-card)); box-shadow: 0 0 0 1px rgba(212,163,89,0.35); }
+  .map-card-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .map-card-title { font-weight: 700; font-size: 14px; }
+  .map-card-num { font-family: var(--mono); font-size: 18px; font-weight: 800; color: var(--amber); }
+  .map-card-num.zero { color: var(--text-dim); }
+  .map-card-foot { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 11px; color: var(--text-muted); }
+
+  /* Filters */
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+  .filters input[type="text"], .filters select {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text); padding: 7px 10px; font-size: 13px; outline: none; font-family: var(--sans);
+  }
+  .filters input[type="text"] { min-width: 220px; flex: 1; }
+  .filters input[type="text"]:focus, .filters select:focus { border-color: var(--amber); }
+
+  /* Trader cards */
+  .trader-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .trader-card.ll4 { border-color: var(--green); }
+  .trader-head { display: flex; justify-content: space-between; align-items: center; }
+  .trader-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .trader-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .ll-badge { font-family: var(--mono); font-weight: 800; font-size: 13px; padding: 3px 8px; border-radius: 5px; background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(212,163,89,0.4); }
+  .ll-badge.max { background: var(--green-dim); color: var(--green); border-color: var(--green); }
+  .rep-controls { display: flex; align-items: center; gap: 6px; }
+  .rep-controls input { width: 72px; text-align: center; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 5px; padding: 4px; font-family: var(--mono); font-weight: 700; }
+  .ll-reqs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-family: var(--mono); font-size: 11px; }
+  .ll-req-box { background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 5px 6px; text-align: center; }
+  .ll-req-box.met { border-color: rgba(76,175,115,0.45); color: var(--green); }
+
+  /* Collector grid */
+  .collector-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+  .col-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; transition: all 0.12s; }
+  .col-item:hover { border-color: var(--border-bright); }
+  .col-item.found { border-color: rgba(76,175,115,0.5); background: rgba(76,175,115,0.08); }
+  .col-item .ru { font-weight: 600; font-size: 12.5px; }
+  .col-item .en { font-size: 11px; color: var(--text-dim); font-family: var(--mono); }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.74); backdrop-filter: blur(2px);
+    display: none; align-items: center; justify-content: center; padding: 18px; z-index: 1000;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--bg-panel); border: 1px solid var(--border-bright); border-top: 3px solid var(--amber);
+    border-radius: 10px; width: 100%; max-width: 820px; max-height: 90vh; overflow-y: auto;
+    padding: 20px; box-shadow: 0 18px 50px rgba(0,0,0,0.65); overscroll-behavior: contain;
+  }
+  body.modal-open { overflow: hidden; }
+  .map-ll-details summary { list-style: none; cursor: pointer; }
+  .map-ll-details summary::-webkit-details-marker { display: none; }
+  .map-ll-details summary:hover { border-color: var(--amber); }
+  .modal-close { background: transparent; border: 1px solid var(--border); color: var(--text-muted); width: 30px; height: 30px; border-radius: 6px; cursor: pointer; font-size: 16px; }
+  .modal-close:hover { color: var(--text); border-color: var(--amber); }
+
+  .obj-list { margin: 6px 0 0; padding-left: 18px; color: var(--text); font-size: 13px; }
+  .obj-list li { margin-bottom: 4px; }
+
+  .flow-grid { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 10px; align-items: start; margin: 14px 0 6px; }
+  @media (max-width: 760px) { .flow-grid { grid-template-columns: 1fr; } .flow-sep { transform: rotate(90deg); text-align: center; } }
+  .flow-col { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px; min-height: 90px; }
+  .flow-col h4 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); }
+  .flow-link { display: block; width: 100%; text-align: left; background: var(--bg-card); border: 1px solid var(--border); border-radius: 5px; padding: 6px 8px; margin-bottom: 6px; color: var(--text); cursor: pointer; font-size: 12px; }
+  .flow-link:hover { border-color: var(--amber); }
+  .flow-link.done { border-color: var(--green); color: var(--green); }
+  .flow-sep { color: var(--amber); font-family: var(--mono); font-size: 20px; font-weight: 800; padding-top: 30px; }
+
+  /* Toasts */
+  .toast-wrap { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 1200; }
+  .toast {
+    background: #182029; border: 1px solid var(--amber); border-left: 4px solid var(--amber);
+    color: var(--text); padding: 10px 14px; border-radius: 6px; font-family: var(--mono); font-size: 12.5px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5); animation: slideIn 0.2s ease; max-width: 380px;
+  }
+  .toast.green { border-color: var(--green); border-left-color: var(--green); }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: translateX(0); } }
+
+  .tier-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .tier-btn {
+    padding: 9px 14px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--bg-card); color: var(--text-muted); font-weight: 700;
+    font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+    transition: all 0.15s;
+  }
+  .tier-btn:hover { border-color: var(--border-bright); color: var(--text); }
+  .tier-btn.active.t1 { background: var(--green-dim); border-color: var(--green); color: var(--green); }
+  .tier-btn.active.t2 { background: var(--yellow-dim); border-color: var(--yellow); color: var(--yellow); }
+  .tier-btn.active.t3 { background: rgba(229,138,60,0.18); border-color: #e58a3c; color: #e58a3c; }
+  .tier-btn.active.t4 { background: var(--red-dim); border-color: var(--red); color: var(--red); }
+  .b-ll1 { background: var(--green-dim); color: var(--green); border-color: rgba(76,175,115,0.4); }
+  .b-ll2 { background: var(--yellow-dim); color: var(--yellow); border-color: rgba(229,184,75,0.4); }
+  .b-ll3 { background: rgba(229,138,60,0.18); color: #e58a3c; border-color: rgba(229,138,60,0.45); }
+  .b-ll4 { background: var(--red-dim); color: var(--red); border-color: rgba(217,83,79,0.45); }
+  .map-ll-heading {
+    margin: 14px 0 8px; padding: 6px 10px; border-radius: 6px;
+    font-family: var(--mono); font-size: 12.5px; font-weight: 700;
+    background: var(--bg); border: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .stage-card { background: var(--bg-panel); border: 1px solid var(--border); border-left: 4px solid var(--amber); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+  .stage-card.done { border-left-color: var(--green); }
+  .stage-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+  .stage-title { font-size: 16px; font-weight: 800; margin: 0; }
+  .stage-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+  .ll-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+  .ll-pill { font-family: var(--mono); font-size: 11px; padding: 3px 8px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg); color: var(--text-muted); }
+  .ll-pill.ok { border-color: rgba(76,175,115,0.5); color: var(--green); background: var(--green-dim); }
+  .special-row {
+    display: grid; grid-template-columns: 36px 28px 1.2fr 125px 2fr auto;
+    gap: 10px; align-items: start; padding: 11px 12px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-left: 3px solid var(--cyan); border-radius: 6px; margin-bottom: 7px;
+  }
+  .special-row.season { border-left-color: var(--amber); }
+  .special-row.done { opacity: 0.58; border-left-color: var(--green); }
+  .special-num { font-family: var(--mono); font-weight: 800; color: var(--amber); font-size: 13px; padding-top: 3px; text-align: center; }
+  .special-row.story .special-num { color: var(--cyan); }
+  @media (max-width: 900px) { .special-row { grid-template-columns: 30px 28px 1fr; } .special-row .qr-hide-sm { display: none; } }
+  .graph-viewport {
+    overflow: auto; max-height: 74vh; background: #0a0c0f;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    position: relative;
+    background-image:
+      linear-gradient(rgba(212,163,89,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(212,163,89,0.03) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .graph-stage { position: relative; transform-origin: top left; }
+  .graph-col-head {
+    position: absolute; top: 10px; width: 214px; padding: 7px 10px;
+    border-radius: 6px; background: var(--bg-panel); border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 12px; font-weight: 700; text-align: center;
+  }
+  .graph-node {
+    position: absolute; width: 214px; height: 78px; padding: 8px 10px;
+    border-radius: 7px; background: var(--bg-card); border: 1px solid var(--border);
+    cursor: pointer; display: flex; flex-direction: column; justify-content: space-between;
+    transition: opacity 0.15s, border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    overflow: hidden;
+  }
+  .graph-node:hover { border-color: var(--amber); background: var(--bg-card-hover); z-index: 5; }
+  .graph-node.done { border-color: rgba(76,175,115,0.65); background: rgba(76,175,115,0.1); }
+  .graph-node.starred { border-color: var(--amber); box-shadow: 0 0 0 1px rgba(212,163,89,0.45); }
+  .graph-node.kappa { border-left: 3px solid var(--cyan); }
+  .graph-node.season { border-left: 3px solid var(--amber); }
+  .graph-node.story { border-left: 3px solid #9c6ade; }
+  .graph-node.focused { border-color: #fff !important; box-shadow: 0 0 0 2px var(--amber), 0 0 18px rgba(212,163,89,0.55) !important; z-index: 10; }
+  .graph-node.dimmed { opacity: 0.22; }
+  .gn-title { font-size: 12px; font-weight: 700; line-height: 1.22; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .gn-meta { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 10.5px; color: var(--text-muted); gap: 4px; }
+  .gn-tag-dead { color: var(--text-dim); }
+  .gn-tag-open { color: var(--amber); font-weight: 700; }
+  .muted { color: var(--text-muted); }
+  .dim { color: var(--text-dim); }
+  .mono { font-family: var(--mono); }
+  .empty-state { text-align: center; padding: 28px; color: var(--text-muted); background: var(--bg-card); border: 1px dashed var(--border); border-radius: var(--radius); }
+  .kappa-checklist { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .kc-item { background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+  .kc-item.ok { border-color: var(--green); background: rgba(76,175,115,0.08); }
+  .kc-icon { font-size: 18px; }
+  .note-box { background: rgba(91,192,222,0.08); border: 1px solid rgba(91,192,222,0.35); color: #cdebf4; border-radius: 6px; padding: 10px 12px; font-size: 12.5px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<canvas id="snowCanvas"></canvas>
+<div class="app">
+
+  <!-- TOP HUD -->
+  <header class="hud">
+    <div class="hud-top">
+      <div class="brand">
+        <div class="brand-avatar" id="brandAvatar" title="АПЕЛЬСИН">
+          <img src="avatar.jpg" alt="АПЕЛЬСИН" onerror="this.remove();this.parentNode.textContent='🍊';">
+        </div>
+        <div>
+          <h1>
+            <span style="color:var(--amber);">АПЕЛЬСИН</span> × EFT
+            <span class="season-pill">SEASON 2: UNTAR CONTROL</span>
+          </h1>
+          <div class="sub">
+            <span>База: tarkov.dev + Tarkov Help</span>
+            <span class="db-badge" id="dbStatusBadge">Инициализация...</span>
+            <span class="db-badge" id="saveStatusBadge">💾 ...</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <a id="ytLink" class="yt-btn" href="#" target="_blank" rel="noopener" style="display:none;">▶ YouTube</a>
+        <div id="snowToggle" class="toggle-pill active" title="Включить/выключить зимний снег">❄️ Снег</div>
+        <select id="modeSelect" class="mode-select" title="Выбор режима игры (отдельный датасет tarkov.dev)">
+          <option value="pvp-season">PvP Сезон 2 (UNTAR)</option>
+          <option value="regular">PvP Обычный</option>
+          <option value="pve">PvE</option>
+        </select>
+        <button class="btn btn-amber" id="btnSyncApi" title="Загрузить самую свежую базу квестов и торговцев из json.tarkov.dev">🔄 Обновить базу</button>
+
+        <div class="stat-input-group">
+          <label for="inputLevel">Ур.</label>
+          <input id="inputLevel" type="number" min="1" max="79" value="1">
+        </div>
+        <div class="stat-input-group">
+          <label for="inputXp">XP</label>
+          <input id="inputXp" class="xp-input" type="number" min="0" step="500" value="0">
+        </div>
+        <div id="autoToggle" class="toggle-pill active" title="Автоматически начислять/списывать XP и репутацию при отметке квеста">⚡ Авто</div>
+        <button class="btn" id="btnExport" title="Скачать резервную копию прогресса">Экспорт</button>
+        <button class="btn" id="btnImport" title="Загрузить прогресс из JSON">Импорт</button>
+        <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+        <button class="btn btn-danger" id="btnReset" title="Сбросить прогресс">Сброс</button>
+      </div>
+    </div>
+
+    <div class="milestone-wrap">
+      <div class="milestone-meta">
+        <span id="hudXpSummary">Ур. 1 • 0 XP</span>
+        <span id="hudNextLevel">До 2 ур.: <strong>1 000 XP</strong></span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="hudProgressFill"></div>
+      </div>
+      <div class="milestones-labels" id="milestoneLabels"></div>
+    </div>
+  </header>
+
+  <!-- TABS -->
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="roadmap">📊 По уровням (LL1–LL4) <span class="tab-count" id="cntRoadmap">0/0</span></button>
+    <button class="tab-btn" data-tab="advisor">🎯 Мой план <span class="tab-count" id="cntActive">0</span></button>
+    <button class="tab-btn" data-tab="maps">🗺️ По картам (LL1–LL4) <span class="tab-count" id="cntMapsActive">0</span></button>
+    <button class="tab-btn" data-tab="graph">🕸️ Карта квестов</button>
+    <button class="tab-btn" data-tab="quests">🌳 Все квесты <span class="tab-count" id="cntDone">0/0</span></button>
+    <button class="tab-btn" data-tab="story">📖 Сюжет и Сезон <span class="tab-count" id="cntStory">0/25</span></button>
+    <button class="tab-btn" data-tab="traders">🏆 Торговцы и Каппа <span class="tab-count" id="cntKappa">0/4</span></button>
+  </nav>
+
+  <!-- TAB 0: BY TIER LL1 -> LL4 -->
+  <section id="tab-roadmap" class="tab-pane active">
+    <div class="panel">
+      <div class="panel-header" style="margin-bottom:8px;">
+        <h2 class="panel-title">📊 Квесты строго по уровням лояльности (LL1 → LL4)</h2>
+        <div class="filters" style="margin:0;">
+          <button class="btn btn-sm" id="tierGroupTrader">По торговцам</button>
+          <button class="btn btn-sm" id="tierGroupMap">По картам</button>
+          <div id="roadmapHideDone" class="toggle-pill">Скрыть выполненные</div>
+        </div>
+      </div>
+      <div class="tier-bar" id="tierSelectorBar"></div>
+      <div class="muted" style="font-size:12px;">
+        В 2-м сезоне квесты разбиты по тирам: <code>LL1</code> (малые, ~3 000 XP) → <code>LL2</code> (~10 000 XP) → <code>LL3</code> (~28 000 XP) → <code>LL4</code> (~65 000 XP) + явные требования торговца.
+      </div>
+    </div>
+    <div id="roadmapStagesBox"></div>
+  </section>
+
+  <!-- TAB 1: MY PLAN & ADVISOR -->
+  <section id="tab-advisor" class="tab-pane">
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">⭐ Выбранные квесты в работе (по картам)</h2>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="muted mono" style="font-size:12px;">Жми ☆ на любом квесте, чтобы добавить сюда</span>
+          <button class="btn btn-sm" id="btnGoMapsFromPlan">Выбрать по картам →</button>
+        </div>
+      </div>
+      <div id="myPlanBox"></div>
+    </div>
+
+    <div class="grid-4" id="advisorKpis" style="margin-bottom:14px;"></div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">💡 Советник — что ещё можно захватить</h2>
+        <span class="muted mono" style="font-size:12px;">Доступные по уровню и связям квесты (нажми ☆ в план или ✓ выполнено)</span>
+      </div>
+      <div class="grid-3" id="topQuestsGrid"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-header"><h2 class="panel-title">📈 Прогресс по этапам уровней</h2></div>
+        <div id="phaseProgressBox"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><h2 class="panel-title">⚡ Ближайшие цели</h2></div>
+        <div id="nextGoalsBox"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: MAPS -->
+  <section id="tab-maps" class="tab-pane">
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">🗺️ Выбери карту для следующего рейда</h2>
+        <span class="muted mono" style="font-size:12px;">Показаны ☆ в плане, ⚡ доступно и всего квестов на карте</span>
+      </div>
+      <div class="grid-4" id="mapsGrid"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title" id="selectedMapTitle">План рейда</h2>
+        <div class="filters" style="margin:0;">
+          <button class="btn btn-sm map-filter active" data-mf="open">Все LL</button>
+          <button class="btn btn-sm map-filter" data-mf="ll1">LL1</button>
+          <button class="btn btn-sm map-filter" data-mf="ll2">LL2</button>
+          <button class="btn btn-sm map-filter" data-mf="ll3">LL3</button>
+          <button class="btn btn-sm map-filter" data-mf="ll4">LL4</button>
+          <button class="btn btn-sm map-filter" data-mf="active">⭐ В плане</button>
+          <button class="btn btn-sm map-filter" data-mf="done">✅ Выполнено</button>
+        </div>
+      </div>
+      <div id="selectedMapQuests"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2B: INTERACTIVE QUEST MAP (GRAPH) -->
+  <section id="tab-graph" class="tab-pane">
+    <div class="panel">
+      <div class="filters" style="margin-bottom:8px;">
+        <select id="graphTraderSelect"></select>
+        <input type="text" id="graphFocusInput" list="graphQuestList" placeholder="Найти и подсветить квест (напр. Стрелок от бога)...">
+        <datalist id="graphQuestList"></datalist>
+        <button class="btn btn-sm" id="graphClearFocus">Сброс цели</button>
+        <div id="graphChainsOnly" class="toggle-pill">Только цепочки</div>
+        <div id="graphHideDone" class="toggle-pill">Скрыть выполненные</div>
+        <div style="display:inline-flex;gap:4px;align-items:center;">
+          <button class="btn btn-sm" id="graphZoomOut">−</button>
+          <span class="mono muted" id="graphZoomLabel" style="font-size:11.5px;min-width:40px;text-align:center;">100%</span>
+          <button class="btn btn-sm" id="graphZoomIn">+</button>
+        </div>
+      </div>
+      <div id="graphFocusBanner"></div>
+      <div class="graph-viewport" id="graphViewport">
+        <div class="graph-stage" id="graphStage">
+          <svg id="graphEdges" style="position:absolute;inset:0;pointer-events:none;overflow:visible;"></svg>
+          <div id="graphNodes" style="position:relative;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: QUESTS -->
+  <section id="tab-quests" class="tab-pane">
+    <div class="panel">
+      <div class="filters">
+        <input type="text" id="qSearch" placeholder="Поиск по названию, цели, карте или торговцу...">
+        <select id="qPhase">
+          <option value="all">Все этапы</option>
+          <option value="1">Этап 1 (1–14 ур.)</option>
+          <option value="2">Этап 2 (15–24 ур.)</option>
+          <option value="3">Этап 3 (25–34 ур.)</option>
+          <option value="4">Этап 4 (35+ ур.)</option>
+        </select>
+        <select id="qTrader"><option value="all">Все торговцы</option></select>
+        <select id="qStatus">
+          <option value="all">Любой статус</option>
+          <option value="active">⭐ В плане (в работе)</option>
+          <option value="avail">⚡ Доступно</option>
+          <option value="locked">🔒 Заблокировано</option>
+          <option value="done">✅ Выполнено</option>
+        </select>
+        <div id="qKappaOnly" class="toggle-pill">💎 Только Каппа</div>
+        <div id="questsHideDone" class="toggle-pill active">Скрыть выполненные</div>
+        <select id="qLimit">
+          <option value="120">Показать 120</option>
+          <option value="300">Показать 300</option>
+          <option value="9999">Показать все</option>
+        </select>
+      </div>
+      <div id="questsListContainer"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: STORY & SEASON -->
+  <section id="tab-story" class="tab-pane">
+    <div class="panel">
+      <div class="panel-header" style="margin-bottom:8px;">
+        <h2 class="panel-title">📖 Сюжетные главы и Сезон 2: UNTAR Control</h2>
+        <div class="filters" style="margin:0;">
+          <button class="btn btn-sm" id="storySubSeason">🌐 Сезон 2: UNTAR Control (15)</button>
+          <button class="btn btn-sm" id="storySubMain">📜 Сюжетные главы (10)</button>
+          <div id="storyHideDone" class="toggle-pill active">Скрыть выполненные</div>
+        </div>
+      </div>
+      <div id="storySubContent"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: TRADERS & KAPPA -->
+  <section id="tab-traders" class="tab-pane">
+    <div class="note-box">
+      <strong>Живые требования торговцев:</strong> пороги уровней и репутации для LL1–LL4 загружаются напрямую из <code>json.tarkov.dev</code> для выбранного режима (в <strong>PvP Сезон 2: UNTAR Control</strong> пороги репутации сильно выше обычного режима!). Вводи свою реальную репутацию из игры ниже.
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">🏆 Готовность к Каппе</h2>
+        <span class="mono" id="kappaScoreText" style="color:var(--cyan);font-weight:700;"></span>
+      </div>
+      <div class="kappa-checklist" id="kappaChecklist"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h2 class="panel-title">🤝 Торговцы (LL1 → LL4) и Скупщик</h2></div>
+      <div class="grid-4" id="tradersGrid"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">📦 Предметы «Коллекционера» (44 FiR-предмета)</h2>
+        <div class="filters" style="margin:0;">
+          <input type="text" id="colSearch" placeholder="Поиск предмета (RU / EN)..." style="min-width:190px;">
+          <div id="colMissingOnly" class="toggle-pill">Только не найденные</div>
+          <span class="mono" id="colCountLabel" style="color:var(--amber);font-weight:700;">0/44</span>
+        </div>
+      </div>
+      <div class="collector-grid" id="collectorGrid"></div>
+    </div>
+  </section>
+</div>
+
+<!-- MODAL -->
+<div class="modal-backdrop" id="questModalBackdrop">
+  <div class="modal" id="questModalContent"></div>
+</div>
+
+<!-- TOASTS -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="tarkov_data.js"></script>
+<script src="overrides.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  // Настройки бренда — впиши ссылку на свой YouTube-канал, чтобы появилась кнопка в шапке
+  const SITE_CONFIG = {
+    youtubeUrl: ''
+  };
+
+  const STATE_KEY = 'eft_tracker_1_4_state';
+  const LEGACY_STATE_KEY = 'eft_tracker_1_1_state';
+  const DB_CACHE_PREFIX = 'eft_tarkovdev_db_';
+
+  // Exact EFT cumulative XP curve (1–42)
+  const LEVEL_XP = {
+    1: 0, 2: 1000, 3: 4017, 4: 8432, 5: 14256,
+    6: 21477, 7: 30023, 8: 39936, 9: 51204, 10: 63723,
+    11: 77563, 12: 92713, 13: 111881, 14: 134674, 15: 161139,
+    16: 191417, 17: 225194, 18: 262366, 19: 302484, 20: 345751,
+    21: 391649, 22: 440444, 23: 492366, 24: 547896, 25: 609066,
+    26: 675913, 27: 748474, 28: 826786, 29: 910885, 30: 1000809,
+    31: 1096593, 32: 1198275, 33: 1309251, 34: 1429580, 35: 1559321,
+    36: 1698532, 37: 1847272, 38: 2005600, 39: 2173575, 40: 2351255,
+    41: 2538699, 42: 2735966
+  };
+  function xpForLevel(lvl) {
+    if (lvl <= 1) return 0;
+    if (LEVEL_XP[lvl] !== undefined) return LEVEL_XP[lvl];
+    return LEVEL_XP[42] + (lvl - 42) * 200000;
+  }
+  function levelFromXp(xp) {
+    let lvl = 1;
+    while (lvl < 79 && xp >= xpForLevel(lvl + 1)) lvl++;
+    return lvl;
+  }
+
+  const TRADER_COLORS = {
+    prapor: '#e04f4f', therapist: '#39b56a', fence: '#5bc0de', skier: '#4d88e8',
+    peacekeeper: '#9c6ade', mechanic: '#8f9aa8', ragman: '#e58a3c', jaeger: '#5c9c4e',
+    ref: '#d4a359'
+  };
+  const CORE_TRADER_SLUGS = ['prapor', 'therapist', 'skier', 'peacekeeper', 'mechanic', 'ragman', 'jaeger'];
+  const MAP_NORM = {
+    'Эпицентр 21+': 'Эпицентр',
+    'Ground Zero Обучение': 'Эпицентр',
+    'Ночной Завод': 'Завод',
+    'Лаборатория (Dark)': 'Лаборатория'
+  };
+
+  // Offline fallback (used only if network is unavailable on very first load)
+  const FALLBACK_DB = {
+    source: 'fallback',
+    mode: 'pvp-season',
+    updatedAt: null,
+    traders: [
+      { id:'54cb50c76803fa8b248b4571', slug:'prapor', name:'Прапор', color:'#e04f4f', ll:{ 2:{lvl:6,rep:0.7}, 3:{lvl:21,rep:2.7}, 4:{lvl:36,rep:7.9} } },
+      { id:'54cb57776803fa99248b456e', slug:'therapist', name:'Терапевт', color:'#39b56a', ll:{ 2:{lvl:5,rep:0.6}, 3:{lvl:18,rep:2.1}, 4:{lvl:37,rep:5.8} } },
+      { id:'58330581ace78e27b8b10cee', slug:'skier', name:'Лыжник', color:'#4d88e8', ll:{ 2:{lvl:7,rep:0.6}, 3:{lvl:22,rep:2.1}, 4:{lvl:38,rep:5.8} } },
+      { id:'5935c25fb3acc3127c3d8cd9', slug:'peacekeeper', name:'Миротворец', color:'#9c6ade', ll:{ 2:{lvl:8,rep:0.5}, 3:{lvl:19,rep:2.2}, 4:{lvl:37,rep:6.0} } },
+      { id:'5a7c2eca46aef81a7ca2145d', slug:'mechanic', name:'Механик', color:'#8f9aa8', ll:{ 2:{lvl:12,rep:0.6}, 3:{lvl:26,rep:2.3}, 4:{lvl:40,rep:7.6} } },
+      { id:'5ac3b934156ae10c4430e83c', slug:'ragman', name:'Барахольщик', color:'#e58a3c', ll:{ 2:{lvl:12,rep:0.5}, 3:{lvl:27,rep:2.0}, 4:{lvl:42,rep:6.5} } },
+      { id:'5c0647fdd443bc2504c2d371', slug:'jaeger', name:'Егерь', color:'#5c9c4e', ll:{ 2:{lvl:9,rep:0.6}, 3:{lvl:17,rep:2.1}, 4:{lvl:33,rep:7.3} } }
+    ],
+    fence: { id:'579dc571d53a0658a154fbec', slug:'fence', name:'Скупщик', color:'#5bc0de', goal:3.0 },
+    maps: ['Эпицентр', 'Таможня', 'Лес', 'Берег', 'Завод', 'Развязка', 'Резерв', 'Маяк', 'Улицы Таркова', 'Лаборатория', 'Конец пути', 'Любая'],
+    quests: [
+      { id:'657315e4a6af4ab4b50f3459', name:'Спасение крота', traderId:'5a7c2eca46aef81a7ca2145d', trader:'Механик', map:'Эпицентр', minLevel:1, xp:3000, rep:0.1, repRewards:[{traderName:'Механик',standing:0.1}], kappaRequired:false, wikiLink:'https://escapefromtarkov.fandom.com/wiki/Saving_the_Mole', prereqs:[], traderReqs:[], objectives:['Найти кабинет №4 на Эпицентре','Забрать жёсткий диск и вынести'], phase:1 },
+      { id:'657315ddab5a49b71f098853', name:'Первый в очереди', traderId:'54cb57776803fa99248b456e', trader:'Терапевт', map:'Эпицентр', minLevel:1, xp:3000, rep:0.1, repRewards:[{traderName:'Терапевт',standing:0.1}], kappaRequired:false, wikiLink:'https://escapefromtarkov.fandom.com/wiki/First_in_Line', prereqs:[], traderReqs:[], objectives:['Найти медпункт EMERCOM на Эпицентре'], phase:1 },
+      { id:'657315e270bb0b8dba00cc48', name:'По коням', traderId:'58330581ace78e27b8b10cee', trader:'Лыжник', map:'Эпицентр', minLevel:1, xp:3000, rep:0.1, repRewards:[{traderName:'Лыжник',standing:0.1}], kappaRequired:false, wikiLink:'https://escapefromtarkov.fandom.com/wiki/Burning_Rubber', prereqs:[], traderReqs:[], objectives:['Выйти на машине с Эпицентра'], phase:1 }
+    ]
+  };
+
+  // Updated 44 FiR Streamer Items for Collector (EFT 1.4)
+  const COLLECTOR_ITEMS = [
+    { id:'c01', ru:'Смазка #FireKlean', en:'#FireKlean gun lube' },
+    { id:'c02', ru:'Чай 42 Signature Blend', en:'42 Signature Blend English Tea' },
+    { id:'c03', ru:'Антикварный топорик', en:'Antique axe' },
+    { id:'c04', ru:'Фигурка попугая Акселя', en:'Axel parrot figurine' },
+    { id:'c05', ru:'Борода Бэдди', en:"Baddie's red beard" },
+    { id:'c06', ru:'Поваренная книга BakeEzy', en:'BakeEzy cook book' },
+    { id:'c07', ru:'Потрёпанная антикварная книга', en:'Battered antique book' },
+    { id:'c08', ru:'Плюшевая игрушка BEAR Buddy', en:'BEAR Buddy plush toy' },
+    { id:'c09', ru:'Бутылка воды YMXC', en:'Bottle of YMXC water' },
+    { id:'c10', ru:'Кофейные зёрна Dr. Lupo', en:"Can of Dr. Lupo's coffee beans" },
+    { id:'c11', ru:'Консервы GigaBeef', en:'Can of GigaBeef meat' },
+    { id:'c12', ru:'Газировка RatCola', en:'Can of RatCola soda' },
+    { id:'c13', ru:'Масло для бороды Deadlyslob', en:"Deadlyslob's beard oil" },
+    { id:'c14', ru:'CD-диск DesmondPilak', en:'DesmondPilak CD' },
+    { id:'c15', ru:'Шапка-ушанка Domontovich', en:'Domontovich ushanka hat' },
+    { id:'c16', ru:'Бронежилет DRD', en:'DRD body armor' },
+    { id:'c17', ru:'Дискета Dunduk', en:'Dunduk floppy disk' },
+    { id:'c18', ru:'Фальшивые усы', en:'Fake mustache' },
+    { id:'c19', ru:'Французский багет', en:'French bakery baguette' },
+    { id:'c20', ru:'Брелок Gingy', en:'Gingy keychain' },
+    { id:'c21', ru:'Маска Glorious E', en:'Glorious E mask' },
+    { id:'c22', ru:'Золотой смартфон 1GPhone', en:'Golden 1GPhone smartphone' },
+    { id:'c23', ru:'Золотое яйцо', en:'Golden egg' },
+    { id:'c24', ru:'Газовый ключ Inseq', en:'Inseq gas pipe wrench' },
+    { id:'c25', ru:'Очки JohnB Liquid DNB', en:'JohnB Liquid DNB glasses' },
+    { id:'c26', ru:'Модель самолёта LM KC-130', en:'LM KC-130 model aircraft' },
+    { id:'c27', ru:'Плюшевый Loot Lord', en:'Loot Lord plushie' },
+    { id:'c28', ru:'Крысиный яд LVNDMARK', en:"LVNDMARK's rat poison" },
+    { id:'c29', ru:'Золотая гантеля Mazoni', en:'Mazoni golden dumbbell' },
+    { id:'c30', ru:'Ключ от погрузчика Missam', en:'Missam forklift key' },
+    { id:'c31', ru:'Балаклава Nut Sack', en:'Nut Sack balaclava' },
+    { id:'c32', ru:'Маска Pestily', en:'Pestily plague mask' },
+    { id:'c33', ru:'Пресс-пропуск NoiceGuy', en:'Press pass (NoiceGuy)' },
+    { id:'c34', ru:'Фигурка ворона', en:'Raven figurine' },
+    { id:'c35', ru:'Копилка SheefGG', en:'SheefGG piggy bank' },
+    { id:'c36', ru:'Полумаска Shroud', en:'Shroud half-mask' },
+    { id:'c37', ru:'Серебряный значок', en:'Silver Badge' },
+    { id:'c38', ru:'Балаклава Smoke', en:'Smoke balaclava' },
+    { id:'c39', ru:'Реплика куная Tamatthi', en:'Tamatthi kunai knife replica' },
+    { id:'c40', ru:'Шина Tigzresq', en:'Tigzresq splint' },
+    { id:'c41', ru:'Гитарный медиатор Veritas', en:'Veritas guitar pick' },
+    { id:'c42', ru:'VHS кассета Cyborg Killer', en:'Video cassette (Cyborg Killer)' },
+    { id:'c43', ru:'Кеды Viibiin', en:'Viibiin sneaker' },
+    { id:'c44', ru:'Кошелёк WZ', en:'WZ Wallet' }
+  ];
+
+  const SEASONAL_QUESTS = [
+    { id:'s01', num:1, tier:1, name:'Мир начинается с меня', en:'Peace Begins with Me', trader:'Миротворец', map:'Любая', maps:['Эпицентр','Развязка','Улицы Таркова','Таможня','Лес','Берег','Маяк'], prereqs:[], obj:'Убить 5 Диких (Эпицентр, Развязка, Улицы, Таможня, Лес, Берег или Маяк; Завод и Резерв не считаются). Не убивать бойцов ООН!', reward:'XP, Евро, M4A1', wiki:'https://escapefromtarkov.fandom.com/wiki/Peace_Begins_with_Me' },
+    { id:'s02', num:2, tier:1, name:'Проложить кабель', en:'Lay the Cable', trader:'Миротворец', map:'Таможня', maps:['Таможня','Развязка'], prereqs:['s01'], obj:'Спрятать 4 предмета «Электроника»/«Элементы питания» (по 1): Таможня — будка НП ООН над Новой заправкой и будка КПП ООН; Развязка — столы у Урала (переход на Таможню) и склад лагеря ООН к югу от ТЦ. Не атаковать ООН!', reward:'XP, Евро, виски, Salewa, постер ООН', wiki:'https://escapefromtarkov.fandom.com/wiki/Lay_the_Cable' },
+    { id:'s03', num:3, tier:1, name:'Перенаправление...', en:'Rerouting...', trader:'Миротворец', map:'Лес', maps:['Лес'], prereqs:['s02'], obj:'Найти разведданные мобильного отряда ООН на Лесу и устранить 10 целей на карте.', reward:'XP, Евро, дымы M18/M67, кейс с документами', wiki:'https://escapefromtarkov.fandom.com/wiki/Rerouting...' },
+    { id:'s04', num:4, tier:2, name:'Обезглавить гидру', en:'Decapitate the Hydra', trader:'Миротворец', map:'Любая', maps:['Любая'], prereqs:['s03'], obj:'Убить любых 3 боссов на любых картах.', reward:'Открывает AFAK и Surv12 у Миротворца', wiki:'https://escapefromtarkov.fandom.com/wiki/Decapitate_the_Hydra' },
+    { id:'s05', num:5, tier:2, name:'Полное раскрытие', en:'Full Disclosure', trader:'Миротворец', map:'Любая', maps:['Любая'], prereqs:['s04'], obj:'Сдать FiR (НЕ снарягу ООН): 10 стволов Диких, 10 бронежилетов, 10 рюкзаков, 10 разгрузок, 10 масок.', reward:'Карты Лабы • открывает FAMAS G2 и Propital', wiki:'https://escapefromtarkov.fandom.com/wiki/Full_Disclosure' },
+    { id:'s06', num:6, tier:2, name:'Авангард', en:'Vanguard', trader:'Миротворец', map:'Любая', maps:['Любая'], prereqs:['s05'], obj:'Продолжение сезонной цепочки Миротворца (UNTAR Control).', reward:'Уточняется комьюнити', wiki:'https://escapefromtarkov.fandom.com/wiki/Vanguard' },
+    { id:'s07', num:7, tier:2, name:'Радиомолчание', en:'Radio Silence', trader:'Миротворец', map:'Любая', maps:['Любая'], prereqs:['s06'], obj:'Продолжение сезонной цепочки UNTAR Control.', reward:'Открывает Медкейс UNTAR', wiki:'https://escapefromtarkov.fandom.com/wiki/Radio_Silence' },
+    { id:'s08', num:8, tier:3, name:'Перекличка', en:'Roll Call', trader:'Миротворец', map:'Любая', maps:['Любая'], prereqs:['s07'], obj:'Продолжение сезонной цепочки UNTAR Control.', reward:'Уточняется комьюнити', wiki:'https://escapefromtarkov.fandom.com/wiki/Roll_Call' },
+    { id:'s09', num:9, tier:3, name:'Сарафанное радио. Часть 1', en:'Battlefield Grapevine - Part 1', trader:'Миротворец', map:'Любая', maps:['Любая'], prereqs:['s08'], obj:'Продолжение сезонной цепочки UNTAR Control.', reward:'Уточняется комьюнити', wiki:'https://escapefromtarkov.fandom.com/wiki/Battlefield_Grapevine_-_Part_1' },
+    { id:'s10', num:10, tier:3, name:'Сарафанное радио. Часть 2', en:'Battlefield Grapevine - Part 2', trader:'Миротворец', map:'Любая', maps:['Любая'], prereqs:['s09'], obj:'Продолжение сезонной цепочки UNTAR Control.', reward:'Уточняется комьюнити', wiki:'https://escapefromtarkov.fandom.com/wiki/Battlefield_Grapevine_-_Part_2' },
+    { id:'s11', num:11, tier:3, name:'Кризис доверия', en:'Crisis of Confidence', trader:'Миротворец', map:'Любая', maps:['Любая'], prereqs:['s10'], obj:'Продолжение сезонной цепочки UNTAR Control.', reward:'Открывает Кейс для бронеплит', wiki:'https://escapefromtarkov.fandom.com/wiki/Crisis_of_Confidence' },
+    { id:'s12', num:12, tier:3, name:'Контратака', en:'Counterattack', trader:'Миротворец', map:'Любая', maps:['Любая'], prereqs:['s11'], obj:'Продолжение сезонной цепочки UNTAR Control.', reward:'Уточняется комьюнити', wiki:'https://escapefromtarkov.fandom.com/wiki/Counterattack' },
+    { id:'s13', num:13, tier:4, name:'Зимняя рыбалка', en:'Winter Fishing', trader:'Миротворец', map:'Любая', maps:['Любая'], prereqs:['s12'], obj:'Продолжение сезонной цепочки UNTAR Control.', reward:'Уточняется комьюнити', wiki:'https://escapefromtarkov.fandom.com/wiki/Winter_Fishing' },
+    { id:'s14', num:14, tier:4, name:'Полевой трибунал', en:'Field Tribunal', trader:'Миротворец', map:'Любая', maps:['Любая'], prereqs:['s13'], obj:'Продолжение сезонной цепочки UNTAR Control.', reward:'Открывает Кейс для магазинов', wiki:'https://escapefromtarkov.fandom.com/wiki/Field_Tribunal' },
+    { id:'s15', num:15, tier:4, name:'Устранение последствий', en:'Damage Control', trader:'Миротворец', map:'Любая', maps:['Любая'], prereqs:['s14'], obj:'Финал сезонной цепочки UNTAR Control.', reward:'Доп. награды/кейсы', wiki:'https://escapefromtarkov.fandom.com/wiki/Damage_Control' }
+  ];
+
+  const STORY_CHAPTERS = [
+    { id:'st01', num:1, tier:1, group:'Основной сюжет', name:'Тур', en:'Tour', trader:'Сюжет', map:'Эпицентр', maps:['Эпицентр','Развязка','Таможня','Завод','Лес'], prereqs:[], obj:'Глава 1: открывает всех торговцев и карты по очереди (Эпицентр → Развязка → Таможня → Завод [сдать 2 FiR ствола Механику → Прапор + Лес] → и далее).', reward:'Разблокировка торговцев и карт', wiki:'https://escapefromtarkov.fandom.com/ru/wiki/%D0%A2%D1%83%D1%80' },
+    { id:'st02', num:2, tier:2, group:'Основной сюжет', name:'Падающие небеса', en:'Falling Skies', trader:'Сюжет', map:'Лес', maps:['Лес','Берег'], prereqs:['st01'], obj:'Глава 2: найти упавший самолёт на Лесу → поговорить с 5 торговцами → флешки на Берегу → сдать инструменты/аккумы/платы → выбор с бронекейсом (Прапору или оставить себе).', reward:'Открывает главу «Билет» (необратимый выбор)', wiki:'https://escapefromtarkov.fandom.com/ru/wiki/%D0%9F%D0%B0%D0%B4%D0%B0%D1%8E%D1%89%D0%B8%D0%B5_%D0%BD%D0%B5%D0%B1%D0%B5%D1%81%D0%B0' },
+    { id:'st03', num:3, tier:3, group:'Основной сюжет', name:'Билет', en:'The Ticket', trader:'Сюжет', map:'Любая', maps:['Любая'], prereqs:['st02'], obj:'Глава 3 (требуется Разведцентр ур.1): ведёт к одной из 4 концовок игры (Выживший / Керман / Прапор / Смотритель).', reward:'Финал и концовка сезона', wiki:'https://escapefromtarkov.fandom.com/ru/wiki/%D0%91%D0%B8%D0%BB%D0%B5%D1%82' },
+    { id:'st04', num:4, tier:2, group:'Расследование', name:'Батя', en:'Batya', trader:'Сюжет', map:'Любая', maps:['Любая'], prereqs:[], obj:'Побочная сюжетная глава-расследование.', reward:'Сюжетные награды', wiki:'https://escapefromtarkov.fandom.com/wiki/Batya' },
+    { id:'st05', num:5, tier:2, group:'Расследование', name:'Случайный свидетель', en:'Accidental Witness', trader:'Сюжет', map:'Любая', maps:['Любая'], prereqs:[], obj:'Побочная сюжетная глава-расследование.', reward:'Сюжетные награды', wiki:'https://escapefromtarkov.fandom.com/wiki/Accidental_Witness' },
+    { id:'st06', num:6, tier:2, group:'Расследование', name:'Синее пламя', en:'Blue Fire', trader:'Сюжет', map:'Любая', maps:['Любая'], prereqs:[], obj:'Побочная сюжетная глава-расследование.', reward:'Сюжетные награды', wiki:'https://escapefromtarkov.fandom.com/wiki/Blue_Fire' },
+    { id:'st07', num:7, tier:3, group:'Расследование', name:'Борей', en:'Boreas', trader:'Сюжет', map:'Любая', maps:['Любая'], prereqs:[], obj:'Побочная сюжетная глава-расследование.', reward:'Сюжетные награды', wiki:'https://escapefromtarkov.fandom.com/wiki/Boreas' },
+    { id:'st08', num:8, tier:3, group:'Расследование', name:'Лабиринт', en:'The Labyrinth', trader:'Сюжет', map:'Лабиринт', maps:['Лабиринт'], prereqs:[], obj:'Сюжетная глава, связанная с подземным комплексом Лабиринт.', reward:'Сюжетные награды', wiki:'https://escapefromtarkov.fandom.com/wiki/The_Labyrinth' },
+    { id:'st09', num:9, tier:4, group:'Расследование', name:'Неуслышанные', en:'The Unheard', trader:'Сюжет', map:'Любая', maps:['Любая'], prereqs:[], obj:'Побочная сюжетная глава-расследование.', reward:'Сюжетные награды', wiki:'https://escapefromtarkov.fandom.com/wiki/The_Unheard' },
+    { id:'st10', num:10, tier:4, group:'Расследование', name:'Они уже здесь', en:'They Are Already Here', trader:'Сюжет', map:'Любая', maps:['Любая'], prereqs:[], obj:'Побочная сюжетная глава-расследование.', reward:'Сюжетные награды', wiki:'https://escapefromtarkov.fandom.com/wiki/They_Are_Already_Here' }
+  ];
+
+  // Runtime state & DB
+  let DB = FALLBACK_DB;
+  let QUEST_BY_ID = {};
+  let CHILDREN_MAP = {};
+  let QUEST_DEPTH = {};
+  let TRADER_BY_NAME = {};
+  let TRADER_BY_ID = {};
+  let state = loadState();
+
+  const IS_HTTP = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+  const IS_LOCAL_SERVER = IS_HTTP && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
+  let diskSaveTimer = null;
+
+  function defaultState() {
+    return {
+      mode: 'pvp-season',
+      level: 1,
+      xp: 0,
+      autoSync: true,
+      completed: {},
+      active: {},
+      specialDone: {},
+      reps: {
+        'Прапор': 0, 'Терапевт': 0, 'Лыжник': 0, 'Миротворец': 0,
+        'Механик': 0, 'Барахольщик': 0, 'Егерь': 0, 'Скупщик': 0
+      },
+      collector: {},
+      ui: {
+        tab: 'roadmap',
+        selectedMap: 'Лес',
+        mapFilter: 'open',
+        qKappaOnly: false,
+        colMissingOnly: false,
+        roadmapHideDone: true,
+        questsHideDone: true,
+        tier: 1,
+        tierGroupBy: 'trader',
+        selectedTierGroup: null,
+        storySub: 'season',
+        storyHideDone: true,
+        graphTrader: 'Прапор',
+        graphChainsOnly: false,
+        graphHideDone: false,
+        graphZoom: 1,
+        graphFocusId: null,
+        snow: true
+      }
+    };
+  }
+
+  function mergeState(rawObj) {
+    const b = defaultState();
+    const m = {
+      ...b, ...rawObj,
+      reps: { ...b.reps, ...(rawObj.reps || {}) },
+      completed: rawObj.completed || {},
+      active: rawObj.active || {},
+      specialDone: rawObj.specialDone || {},
+      collector: rawObj.collector || {},
+      ui: { ...b.ui, ...(rawObj.ui || {}) }
+    };
+    if (m.ui.mapFilter === 'soon' || m.ui.mapFilter === 'all') m.ui.mapFilter = 'open';
+    return m;
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STATE_KEY);
+      if (raw) return mergeState(JSON.parse(raw));
+      const oldRaw = localStorage.getItem(LEGACY_STATE_KEY);
+      if (oldRaw) {
+        const old = JSON.parse(oldRaw);
+        const b = defaultState();
+        b.level = old.level || levelFromXp(old.xp || 0);
+        b.xp = old.xp || 0;
+        b.reps = { ...b.reps, ...(old.reps || {}) };
+        b.collector = old.collector || {};
+        return b;
+      }
+    } catch {}
+    return defaultState();
+  }
+
+  function setSaveBadge(kind, text) {
+    const el = document.getElementById('saveStatusBadge');
+    if (!el) return;
+    el.className = 'db-badge ' + (kind || '');
+    el.textContent = text;
+  }
+
+  function pushProgressToDisk() {
+    if (!IS_LOCAL_SERVER) return;
+    clearTimeout(diskSaveTimer);
+    diskSaveTimer = setTimeout(async () => {
+      try {
+        const res = await fetch('/api/progress', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        setSaveBadge('live', '💾 Сохранено в progress.json');
+      } catch {
+        setSaveBadge('fallback', '⚠️ Нет связи с server.js (localStorage)');
+      }
+    }, 150);
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch {}
+    if (IS_LOCAL_SERVER) {
+      pushProgressToDisk();
+    } else if (IS_HTTP) {
+      setSaveBadge('live', '💾 Прогресс сохранён в браузере');
+    } else {
+      setSaveBadge('fallback', '⚠️ file:// — для надёжного сохранения запускай start.bat');
+    }
+  }
+
+  function injectSpecialQuests() {
+    const existing = new Set(DB.quests.map(q => q.id));
+    SEASONAL_QUESTS.forEach(s => {
+      if (existing.has(s.id)) return;
+      DB.quests.push({
+        id: s.id, name: s.name, traderId: 'season', trader: s.trader,
+        map: s.map, maps: s.maps, minLevel: 1, xp: 0, rep: 0, repRewards: [],
+        kappaRequired: false, wikiLink: s.wiki, prereqs: s.prereqs || [],
+        traderReqs: [], objectives: [s.obj], keys: [], bring: [],
+        rewardText: s.reward, fixedTier: s.tier, category: 'season', phase: s.tier
+      });
+      existing.add(s.id);
+    });
+    STORY_CHAPTERS.forEach(st => {
+      if (existing.has(st.id)) return;
+      DB.quests.push({
+        id: st.id, name: st.name, traderId: 'story', trader: st.trader,
+        map: st.map, maps: st.maps, minLevel: 1, xp: 0, rep: 0, repRewards: [],
+        kappaRequired: false, wikiLink: st.wiki, prereqs: st.prereqs || [],
+        traderReqs: [], objectives: [st.obj], keys: [], bring: [],
+        rewardText: st.reward, fixedTier: st.tier, category: 'story', phase: st.tier
+      });
+      existing.add(st.id);
+    });
+    // Migrate legacy specialDone into unified completed
+    if (state && state.specialDone) {
+      Object.keys(state.specialDone).forEach(k => {
+        if (state.specialDone[k] && !state.completed[k]) state.completed[k] = true;
+      });
+    }
+  }
+
+  function questMatchesMap(q, mapName) {
+    if (!q) return false;
+    if (q.maps && q.maps.length) return q.maps.includes(mapName);
+    return q.map === mapName;
+  }
+
+  function applyOverrides() {
+    const ov = window.TARKOV_OVERRIDES;
+    if (!ov) return;
+    const coreTraders = new Set(['Прапор', 'Терапевт', 'Лыжник', 'Миротворец', 'Механик', 'Барахольщик', 'Егерь']);
+    const season2XpTiers = new Set([0, 3000, 10000, 28000, 65000]);
+    const hiddenNames = new Set(Array.isArray(ov.hideQuestNames) ? ov.hideQuestNames : []);
+
+    if ((ov.hideLegacyNonSeason2 && DB.mode === 'pvp-season') || hiddenNames.size > 0) {
+      DB.quests = DB.quests.filter(q => {
+        if (hiddenNames.has(q.name)) return false;
+        if (ov.hideLegacyNonSeason2 && DB.mode === 'pvp-season' && coreTraders.has(q.trader)) {
+          if (!season2XpTiers.has(q.xp) && q.rep > 0 && q.rep < 0.08) return false;
+        }
+        return true;
+      });
+      const aliveIds = new Set(DB.quests.map(q => q.id));
+      DB.quests.forEach(q => {
+        if (Array.isArray(q.prereqs) && q.prereqs.length) {
+          q.prereqs = q.prereqs.filter(pid => aliveIds.has(pid));
+        }
+      });
+    }
+
+    const byName = new Map();
+    DB.quests.forEach(q => { if (!byName.has(q.name)) byName.set(q.name, q); });
+
+    if (ov.removePrereqsByName) {
+      for (const [qName, remList] of Object.entries(ov.removePrereqsByName)) {
+        const q = byName.get(qName);
+        if (!q || !Array.isArray(remList) || !Array.isArray(q.prereqs)) continue;
+        const remIds = new Set(remList.map(pName => byName.get(pName)?.id).filter(Boolean));
+        if (remIds.size) q.prereqs = q.prereqs.filter(pid => !remIds.has(pid));
+      }
+    }
+
+    if (ov.addPrereqsByName) {
+      for (const [qName, preList] of Object.entries(ov.addPrereqsByName)) {
+        const q = byName.get(qName);
+        if (!q || !Array.isArray(preList)) continue;
+        if (!q.prereqs) q.prereqs = [];
+        for (const pName of preList) {
+          const p = byName.get(pName);
+          if (p && p.id !== q.id && !q.prereqs.includes(p.id)) q.prereqs.push(p.id);
+        }
+      }
+    }
+    if (ov.setTierByName) {
+      for (const [qName, t] of Object.entries(ov.setTierByName)) {
+        const q = byName.get(qName);
+        if (q && t >= 1 && t <= 4) q.fixedTier = t;
+      }
+    }
+  }
+
+  function rebuildIndexes() {
+    injectSpecialQuests();
+    applyOverrides();
+    QUEST_BY_ID = {};
+    CHILDREN_MAP = {};
+    QUEST_DEPTH = {};
+    TRADER_BY_NAME = {};
+    TRADER_BY_ID = {};
+    DB.traders.forEach(t => { TRADER_BY_NAME[t.name] = t; TRADER_BY_ID[t.id] = t; });
+    if (DB.fence) { TRADER_BY_NAME[DB.fence.name] = DB.fence; TRADER_BY_ID[DB.fence.id] = DB.fence; }
+    TRADER_BY_NAME['Сюжет'] = { name: 'Сюжет', color: '#9c6ade' };
+    DB.quests.forEach(q => { QUEST_BY_ID[q.id] = q; CHILDREN_MAP[q.id] = []; });
+    DB.quests.forEach(q => {
+      (q.prereqs || []).forEach(pid => {
+        if (CHILDREN_MAP[pid]) CHILDREN_MAP[pid].push(q.id);
+      });
+    });
+    const visiting = new Set();
+    function calcDepth(id) {
+      if (QUEST_DEPTH[id] !== undefined) return QUEST_DEPTH[id];
+      if (visiting.has(id)) return 0;
+      visiting.add(id);
+      const q = QUEST_BY_ID[id];
+      let d = 0;
+      if (q && q.prereqs && q.prereqs.length) {
+        for (const pid of q.prereqs) {
+          if (QUEST_BY_ID[pid]) d = Math.max(d, calcDepth(pid) + 1);
+        }
+      }
+      visiting.delete(id);
+      QUEST_DEPTH[id] = d;
+      return d;
+    }
+    DB.quests.forEach(q => calcDepth(q.id));
+  }
+
+  function naturalCompare(a, b) {
+    return String(a || '').localeCompare(String(b || ''), 'ru', { numeric: true });
+  }
+
+  function orderQuestsInSequence(list) {
+    const inSet = new Set(list.map(q => q.id));
+    const hasExternalOpenPre = (q) => (q.prereqs || []).some(pid => !inSet.has(pid) && !isQuestDone(pid));
+    const rootCmp = (a, b) =>
+      (hasExternalOpenPre(a) - hasExternalOpenPre(b)) ||
+      (a.minLevel - b.minLevel) ||
+      ((QUEST_DEPTH[a.id] || 0) - (QUEST_DEPTH[b.id] || 0)) ||
+      (countUnlocks(b.id) - countUnlocks(a.id)) ||
+      naturalCompare(a.name, b.name);
+    const childCmp = (a, b) =>
+      (a.minLevel - b.minLevel) || naturalCompare(a.name, b.name);
+
+    const roots = list.filter(q => !(q.prereqs || []).some(pid => inSet.has(pid))).sort(rootCmp);
+    const visited = new Set();
+    const out = [];
+    function dfs(q, indent) {
+      if (visited.has(q.id)) return;
+      visited.add(q.id);
+      out.push({ q, indent: Math.min(indent, 3) });
+      const kids = (CHILDREN_MAP[q.id] || [])
+        .map(cid => QUEST_BY_ID[cid])
+        .filter(c => c && inSet.has(c.id) && !visited.has(c.id))
+        .sort(childCmp);
+      kids.forEach(c => dfs(c, indent + 1));
+    }
+    roots.forEach(r => dfs(r, 0));
+    list.forEach(q => { if (!visited.has(q.id)) out.push({ q, indent: 0 }); });
+    return out;
+  }
+
+  function normalizeTarkovDevData(mode, trJson, trRuJson, mapsRuJson, tasksJson, tasksRuJson) {
+    const trData = trJson.data || {};
+    const trRu = trRuJson.data || {};
+    const mpRu = mapsRuJson.data || {};
+    const taRu = tasksRuJson.data || {};
+    const rawTasks = (tasksJson.data && tasksJson.data.tasks) ? tasksJson.data.tasks : {};
+
+    // Map ID -> Russian name
+    const mapNames = {};
+    for (const [k, v] of Object.entries(mpRu)) {
+      if (k.endsWith(' Name')) {
+        const id = k.slice(0, -5);
+        mapNames[id] = MAP_NORM[v] || v;
+      }
+    }
+
+    // Traders
+    const allTraderNames = {};
+    const traders = [];
+    let fence = { id:'579dc571d53a0658a154fbec', slug:'fence', name:'Скупщик', color:'#5bc0de', goal:3.0 };
+
+    for (const [id, t] of Object.entries(trData)) {
+      const ruName = trRu[t.name] || t.normalizedName || id;
+      allTraderNames[id] = ruName;
+      if (t.normalizedName === 'fence') {
+        fence = { id, slug:'fence', name: ruName, color: TRADER_COLORS.fence, goal: 3.0 };
+      } else if (CORE_TRADER_SLUGS.includes(t.normalizedName)) {
+        const ll = {};
+        for (const lv of (t.levels || [])) {
+          if (lv.level >= 2 && lv.level <= 4) {
+            ll[lv.level] = { lvl: lv.requiredPlayerLevel || 1, rep: Number(lv.requiredReputation || 0) };
+          }
+        }
+        traders.push({
+          id, slug: t.normalizedName, name: ruName,
+          color: TRADER_COLORS[t.normalizedName] || '#8f9aa8',
+          ll
+        });
+      }
+    }
+    traders.sort((a, b) => CORE_TRADER_SLUGS.indexOf(a.slug) - CORE_TRADER_SLUGS.indexOf(b.slug));
+
+    // Tasks
+    const rawList = Object.values(rawTasks);
+    const validIds = new Set(rawList.map(q => q.id));
+    const mapSet = new Set();
+
+    const quests = rawList.map(q => {
+      const qName = taRu[q.name] || q.name || q.id;
+      const traderName = allTraderNames[q.trader] || 'Неизвестно';
+      let mapName = 'Любая';
+      if (q.map && mapNames[q.map]) {
+        mapName = mapNames[q.map];
+      } else if (Array.isArray(q.objectives) && q.objectives.length) {
+        const objMaps = new Set();
+        q.objectives.forEach(o => (o.maps || []).forEach(mid => { if (mapNames[mid]) objMaps.add(mapNames[mid]); }));
+        if (objMaps.size === 1) mapName = [...objMaps][0];
+      }
+      mapSet.add(mapName);
+
+      const prereqs = [];
+      (q.taskRequirements || []).forEach(req => {
+        const tid = typeof req.task === 'string' ? req.task : req.task?.id;
+        const st = req.status || [];
+        if (tid && tid !== q.id && validIds.has(tid) && (st.length === 0 || st.includes('complete'))) {
+          if (!prereqs.includes(tid)) prereqs.push(tid);
+        }
+      });
+
+      const traderReqs = [];
+      (q.traderRequirements || []).forEach(req => {
+        if (req.requirementType === 'level' && req.value > 1) {
+          const tn = allTraderNames[req.trader] || req.trader;
+          traderReqs.push({ traderId: req.trader, traderName: tn, level: req.value });
+        }
+      });
+
+      const objectives = (q.objectives || [])
+        .map(o => taRu[o.description] || '')
+        .filter(Boolean);
+
+      const repRewards = (q.finishRewards?.traderStanding || []).map(rs => ({
+        traderId: rs.trader,
+        traderName: allTraderNames[rs.trader] || rs.trader,
+        standing: Number(rs.standing || 0)
+      }));
+      const mainRep = repRewards.filter(r => r.traderName === traderName).reduce((s, r) => s + r.standing, 0);
+
+      const minLevel = Number(q.minPlayerLevel || 1);
+      const phase = minLevel <= 14 ? 1 : minLevel <= 24 ? 2 : minLevel <= 34 ? 3 : 4;
+
+      return {
+        id: q.id,
+        name: qName,
+        traderId: q.trader,
+        trader: traderName,
+        map: mapName,
+        minLevel,
+        xp: Number(q.experience || 0),
+        rep: Number(mainRep.toFixed(2)),
+        repRewards,
+        kappaRequired: !!q.kappaRequired,
+        wikiLink: q.wikiLink || '',
+        prereqs,
+        traderReqs,
+        objectives,
+        phase
+      };
+    }).filter(q => q.name && !q.name.endsWith(' name'));
+
+    const maps = [...mapSet].sort((a, b) => {
+      if (a === 'Любая') return 1;
+      if (b === 'Любая') return -1;
+      return a.localeCompare(b, 'ru');
+    });
+
+    return {
+      source: 'live',
+      mode,
+      updatedAt: Date.now(),
+      traders,
+      fence,
+      maps,
+      quests
+    };
+  }
+
+  function loadCachedDB(mode) {
+    try {
+      const raw = localStorage.getItem(DB_CACHE_PREFIX + mode);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.quests) && parsed.quests.length > 0) return parsed;
+    } catch {}
+    return null;
+  }
+
+  function saveCachedDB(db) {
+    try { localStorage.setItem(DB_CACHE_PREFIX + db.mode, JSON.stringify(db)); } catch {}
+  }
+
+  function setDbBadge(kind, text) {
+    const el = document.getElementById('dbStatusBadge');
+    el.className = 'db-badge ' + (kind || '');
+    el.textContent = text;
+  }
+
+  function getPreloadedDB(mode) {
+    try {
+      const store = window.TARKOV_PRELOADED_DB;
+      if (store && store[mode] && Array.isArray(store[mode].quests) && store[mode].quests.length > 0) {
+        return store[mode];
+      }
+    } catch {}
+    return null;
+  }
+
+  function pickBestLocalDB(mode) {
+    const pre = getPreloadedDB(mode);
+    const cached = loadCachedDB(mode);
+    if (pre && cached) {
+      return (Number(pre.updatedAt || 0) >= Number(cached.updatedAt || 0)) ? pre : cached;
+    }
+    return pre || cached || null;
+  }
+
+  function updateDbBadgeFromCurrent() {
+    if (DB.source === 'live') {
+      const dt = DB.updatedAt ? new Date(DB.updatedAt).toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '';
+      const kind = getPreloadedDB(DB.mode) === DB ? 'локальная база' : 'API кэш';
+      setDbBadge('live', `🟢 ${DB.quests.length} кв. • ${kind} (${dt})`);
+    } else {
+      setDbBadge('fallback', `🟡 Офлайн-резерв (${DB.quests.length} кв.) — запусти update_db.bat`);
+    }
+  }
+
+  async function syncFromTarkovDev(mode, silent = false) {
+    const btn = document.getElementById('btnSyncApi');
+    if (IS_HTTP) {
+      btn.disabled = true;
+      btn.textContent = '⏳ Обновляю...';
+      setDbBadge('loading', `Обновляю ${mode} на диске...`);
+      try {
+        const res = await fetch('/api/update-db', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode })
+        });
+        const j = await res.json();
+        if (!res.ok || !j.ok) throw new Error(j.error || ('HTTP ' + res.status));
+        if (!silent) toast('✅ База обновлена! Перезагружаю...', 'green');
+        setTimeout(() => window.location.reload(), 600);
+      } catch (err) {
+        updateDbBadgeFromCurrent();
+        if (!silent) toast(`⚠️ Ошибка обновления: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔄 Обновить базу';
+      }
+      return;
+    }
+    const best = pickBestLocalDB(mode);
+    if (best) {
+      DB = best;
+      rebuildIndexes();
+      populateTraderFilter();
+      updateDbBadgeFromCurrent();
+      renderAll();
+    }
+    if (!silent) {
+      toast('⚠️ Запусти start.bat (или update_db.bat) в папке d:\\Tarkov_Tracker_1_1.');
+    }
+  }
+
+  // Helpers
+  function fmt(n) { return Math.round(n || 0).toLocaleString('ru-RU'); }
+  function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+  function traderColor(name) { return TRADER_BY_NAME[name]?.color || '#8f9aa8'; }
+
+  function getTraderLL(traderName) {
+    const t = TRADER_BY_NAME[traderName];
+    if (!t || !t.ll) return 1;
+    const rep = Number(state.reps[traderName] || 0);
+    let ll = 1;
+    for (const k of [2, 3, 4]) {
+      const req = t.ll[k];
+      if (req && state.level >= req.lvl && rep >= req.rep) ll = k;
+    }
+    return ll;
+  }
+
+  function isQuestDone(id) { return !!state.completed[id]; }
+  function isQuestActive(id) { return !!state.active[id] && !state.completed[id]; }
+
+  function toggleActive(id) {
+    const q = QUEST_BY_ID[id];
+    if (!q || isQuestDone(id)) return;
+    if (state.active[id]) {
+      delete state.active[id];
+      toast(`Убрано из плана: ${q.name}`);
+    } else {
+      state.active[id] = true;
+      toast(`⭐ Добавлено в план: ${q.name}`, 'green');
+    }
+    saveState();
+    renderAll();
+  }
+
+  function getQuestStatus(q) {
+    if (isQuestDone(q.id)) return 'done';
+    if (state.level < q.minLevel) return 'locked';
+    if (!(q.prereqs || []).every(pid => isQuestDone(pid))) return 'locked';
+    if (!(q.traderReqs || []).every(r => getTraderLL(r.traderName) >= r.level)) return 'locked';
+    return 'avail';
+  }
+
+  function getLockReasons(q) {
+    const out = [];
+    if (state.level < q.minLevel) out.push(`Нужен ${q.minLevel} ур.`);
+    const missingP = (q.prereqs || []).filter(pid => !isQuestDone(pid));
+    if (missingP.length) {
+      const names = missingP.slice(0, 3).map(pid => QUEST_BY_ID[pid]?.name || pid).join(', ');
+      out.push(`Сначала: ${names}${missingP.length > 3 ? ` (+${missingP.length - 3})` : ''}`);
+    }
+    (q.traderReqs || []).forEach(r => {
+      if (getTraderLL(r.traderName) < r.level) out.push(`${r.traderName} LL${r.level}`);
+    });
+    return out;
+  }
+
+  function getMissingAncestors(qid) {
+    const res = [];
+    const seen = new Set([qid]);
+    function walk(id) {
+      const q = QUEST_BY_ID[id];
+      if (!q) return;
+      for (const pid of (q.prereqs || [])) {
+        if (seen.has(pid)) continue;
+        seen.add(pid);
+        walk(pid);
+        if (!isQuestDone(pid)) res.push(pid);
+      }
+    }
+    walk(qid);
+    return res;
+  }
+
+  function countUnlocks(qid) {
+    const seen = new Set();
+    const stack = [...(CHILDREN_MAP[qid] || [])];
+    while (stack.length) {
+      const cur = stack.pop();
+      if (seen.has(cur)) continue;
+      seen.add(cur);
+      (CHILDREN_MAP[cur] || []).forEach(c => stack.push(c));
+    }
+    return seen.size;
+  }
+
+  function scoreQuest(q) {
+    let score = (q.xp || 0) / 1000;
+    const reasons = [];
+    if (q.kappaRequired) { score += 40; reasons.push('Нужно для Каппы'); }
+    const unlocks = countUnlocks(q.id);
+    if (unlocks > 0) { score += Math.min(unlocks * 2.5, 25); reasons.push(`Открывает ещё ${unlocks} кв.`); }
+    const t = TRADER_BY_NAME[q.trader];
+    if (t && t.ll) {
+      const curLL = getTraderLL(q.trader);
+      const nextLL = curLL < 4 ? curLL + 1 : 4;
+      const req = t.ll[nextLL];
+      if (curLL < 4 && req && Number(state.reps[q.trader] || 0) < req.rep) {
+        score += 9;
+        reasons.push(`Репа ${q.trader} → LL${nextLL}`);
+      }
+    }
+    if (!reasons.length) reasons.push(`+${fmt(q.xp)} XP`);
+    return { score, reason: reasons.slice(0, 2).join(' • ') };
+  }
+
+  function toast(msg, type = 'amber') {
+    const wrap = document.getElementById('toastWrap');
+    const el = document.createElement('div');
+    el.className = 'toast' + (type === 'green' ? ' green' : '');
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 3000);
+  }
+
+  function toggleQuest(id) {
+    const q = QUEST_BY_ID[id];
+    if (!q) return;
+    const nowDone = !state.completed[id];
+    if (nowDone) {
+      state.completed[id] = true;
+      delete state.active[id];
+      if (state.autoSync) {
+        const oldLvl = state.level;
+        state.xp = Math.max(0, Number(state.xp) + (q.xp || 0));
+        const comp = levelFromXp(state.xp);
+        if (comp > state.level) state.level = comp;
+        (q.repRewards || []).forEach(r => {
+          if (state.reps[r.traderName] !== undefined) {
+            state.reps[r.traderName] = Number((Number(state.reps[r.traderName]) + r.standing).toFixed(2));
+          }
+        });
+        toast(`✅ ${q.name}: +${fmt(q.xp)} XP`, 'green');
+        if (state.level > oldLvl) setTimeout(() => toast(`🎉 НОВЫЙ УРОВЕНЬ: ${state.level}!`), 260);
+      } else {
+        toast(`✅ Выполнено: ${q.name}`, 'green');
+      }
+    } else {
+      delete state.completed[id];
+      if (state.autoSync) {
+        state.xp = Math.max(0, Number(state.xp) - (q.xp || 0));
+        state.level = Math.max(1, levelFromXp(state.xp));
+        (q.repRewards || []).forEach(r => {
+          if (state.reps[r.traderName] !== undefined) {
+            state.reps[r.traderName] = Math.max(0, Number((Number(state.reps[r.traderName]) - r.standing).toFixed(2)));
+          }
+        });
+        toast(`↩️ Отменено: ${q.name}`);
+      } else {
+        toast(`↩️ Снята отметка: ${q.name}`);
+      }
+    }
+    saveState();
+    renderAll();
+  }
+
+  function markWithAncestors(qid) {
+    const missing = getMissingAncestors(qid);
+    const toMark = [...missing, qid].filter(id => !isQuestDone(id));
+    toMark.forEach(id => { state.completed[id] = true; delete state.active[id]; });
+    saveState();
+    renderAll();
+    toast(`✅ Отмечено квестов: ${toMark.length} (без накрутки XP)`, 'green');
+  }
+
+  // Rendering
+  function renderHUD() {
+    document.getElementById('modeSelect').value = state.mode;
+    document.getElementById('inputLevel').value = state.level;
+    document.getElementById('inputXp').value = Math.round(state.xp);
+    document.getElementById('autoToggle').classList.toggle('active', !!state.autoSync);
+
+    const targetXp = xpForLevel(42);
+    const pct = Math.min(100, (state.xp / targetXp) * 100);
+    document.getElementById('hudProgressFill').style.width = pct.toFixed(1) + '%';
+
+    const nextLvlXp = xpForLevel(state.level + 1);
+    const needNext = Math.max(0, nextLvlXp - state.xp);
+    document.getElementById('hudXpSummary').innerHTML =
+      `Ур. <strong>${state.level}</strong> • ${fmt(state.xp)} / ${fmt(targetXp)} XP (${pct.toFixed(1)}%)`;
+    document.getElementById('hudNextLevel').innerHTML =
+      state.level < 42
+        ? `До ${state.level + 1} ур.: <strong>${fmt(needNext)} XP</strong> • До 42 ур.: <strong>${fmt(Math.max(0, targetXp - state.xp))} XP</strong>`
+        : `🎉 Цель 42 ур. достигнута!`;
+
+    const milestones = [
+      { lvl: 1, lbl: '1 ур.', cls: 'left' },
+      { lvl: 15, lbl: '15 ур.', cls: '' },
+      { lvl: 33, lbl: '33: Егерь LL4', cls: '' },
+      { lvl: 40, lbl: '40: Механик LL4', cls: '' },
+      { lvl: 42, lbl: '42: Каппа', cls: 'right' }
+    ];
+    document.getElementById('milestoneLabels').innerHTML = milestones.map(m => {
+      const pos = Math.min(100, (xpForLevel(m.lvl) / targetXp) * 100);
+      const reached = state.level >= m.lvl ? ' reached' : '';
+      return `<span class="ms-mark ${m.cls}${reached}" style="left:${pos.toFixed(2)}%">${m.lbl}</span>`;
+    }).join('');
+
+    const activeCnt = DB.quests.filter(q => isQuestActive(q.id)).length;
+    const avail = DB.quests.filter(q => getQuestStatus(q) === 'avail');
+    const doneCnt = DB.quests.filter(q => isQuestDone(q.id)).length;
+    const mapsWithWork = DB.maps.filter(m => m !== 'Любая' && DB.quests.some(q => q.map === m && !isQuestDone(q.id))).length;
+    const kData = getKappaChecklistData();
+    const kOk = kData.slice(0, 4).filter(x => x.ok).length;
+
+    document.getElementById('cntActive').textContent = activeCnt;
+    document.getElementById('cntMapsActive').textContent = mapsWithWork;
+    document.getElementById('cntDone').textContent = `${doneCnt}/${DB.quests.length}`;
+    document.getElementById('cntKappa').textContent = `${kOk}/4`;
+    const rStats = getRoadmapCounts();
+    const rEl = document.getElementById('cntRoadmap');
+    if (rEl) rEl.textContent = `${rStats.done}/${rStats.total}`;
+    const spTotal = SEASONAL_QUESTS.length + STORY_CHAPTERS.length;
+    const spDone = [...SEASONAL_QUESTS, ...STORY_CHAPTERS].filter(x => isQuestDone(x.id)).length;
+    const spEl = document.getElementById('cntStory');
+    if (spEl) spEl.textContent = `${spDone}/${spTotal}`;
+  }
+
+  function getQuestTier(q) {
+    if (!q) return 1;
+    if (q.fixedTier) return q.fixedTier;
+    if (q.name === 'Коллекционер') return 4;
+    if (q.traderReqs && q.traderReqs.length) {
+      const maxL = Math.max(...q.traderReqs.map(r => Number(r.level || 1)));
+      if (maxL >= 2 && maxL <= 4) return maxL;
+    }
+    const xp = Number(q.xp || 0);
+    if (xp >= 50000) return 4;
+    if (xp >= 20000) return 3;
+    if (xp >= 6000) return 2;
+    return 1;
+  }
+
+  function tierBadge(t) {
+    return `<span class="badge b-ll${t}">LL${t}</span>`;
+  }
+
+  const TIER_META = {
+    1: { label: '🟢 Уровень 1 (LL1)', short: 'LL1', cls: 't1', color: 'var(--green)' },
+    2: { label: '🟡 Уровень 2 (LL2)', short: 'LL2', cls: 't2', color: 'var(--yellow)' },
+    3: { label: '🟠 Уровень 3 (LL3)', short: 'LL3', cls: 't3', color: '#e58a3c' },
+    4: { label: '🔴 Уровень 4 (LL4)', short: 'LL4', cls: 't4', color: 'var(--red)' }
+  };
+
+  function getRoadmapCounts() {
+    const total = DB.quests.length;
+    const done = DB.quests.filter(q => isQuestDone(q.id)).length;
+    return { total, done };
+  }
+
+  function renderRoadmap() {
+    const bar = document.getElementById('tierSelectorBar');
+    const stagesBox = document.getElementById('roadmapStagesBox');
+    const hideDone = !!state.ui.roadmapHideDone;
+    const curTier = [1, 2, 3, 4].includes(Number(state.ui.tier)) ? Number(state.ui.tier) : 1;
+    const groupBy = state.ui.tierGroupBy === 'map' ? 'map' : 'trader';
+
+    const hideBtn = document.getElementById('roadmapHideDone');
+    if (hideBtn) {
+      const doneInTier = DB.quests.filter(q => getQuestTier(q) === curTier && isQuestDone(q.id)).length;
+      hideBtn.classList.toggle('active', hideDone);
+      hideBtn.textContent = hideDone ? `🙈 Скрыто выполненных: ${doneInTier} (показать все)` : `👁 Скрыть выполненные (${doneInTier})`;
+    }
+    const gt = document.getElementById('tierGroupTrader');
+    const gm = document.getElementById('tierGroupMap');
+    if (gt) gt.classList.toggle('btn-amber', groupBy === 'trader');
+    if (gm) gm.classList.toggle('btn-amber', groupBy === 'map');
+    if (!bar || !stagesBox) return;
+
+    bar.innerHTML = [1, 2, 3, 4].map(t => {
+      const qs = DB.quests.filter(q => getQuestTier(q) === t);
+      const d = qs.filter(q => isQuestDone(q.id)).length;
+      return `<button class="tier-btn ${TIER_META[t].cls}${curTier === t ? ' active' : ''}" data-select-tier="${t}">
+        <span>${TIER_META[t].label}</span>
+        <span class="mono" style="font-size:11.5px;opacity:0.9;">${d}/${qs.length}</span>
+      </button>`;
+    }).join('');
+
+    const tierQs = DB.quests.filter(q => getQuestTier(q) === curTier);
+    const groups = {};
+    tierQs.forEach(q => {
+      if (groupBy === 'map') {
+        const ms = (q.maps && q.maps.length) ? q.maps : [q.map];
+        ms.forEach(m => {
+          if (!groups[m]) groups[m] = [];
+          if (!groups[m].some(x => x.id === q.id)) groups[m].push(q);
+        });
+      } else {
+        const key = q.trader;
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(q);
+      }
+    });
+
+    const coreOrder = ['Прапор', 'Терапевт', 'Лыжник', 'Миротворец', 'Механик', 'Барахольщик', 'Егерь', 'Сюжет', 'Скупщик'];
+    const keys = Object.keys(groups).sort((a, b) => {
+      if (groupBy === 'trader') {
+        const ia = coreOrder.indexOf(a), ib = coreOrder.indexOf(b);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+      } else {
+        if (a === 'Любая') return 1;
+        if (b === 'Любая') return -1;
+      }
+      return a.localeCompare(b, 'ru');
+    });
+
+    let selKey = state.ui.selectedTierGroup;
+    if (selKey && !groups[selKey]) selKey = null;
+
+    const cardsHtml = `
+      <div class="panel">
+        <div class="grid-4">
+          ${keys.map(key => {
+            const allQs = groups[key];
+            const doneCnt = allQs.filter(q => isQuestDone(q.id)).length;
+            const remCnt = allQs.length - doneCnt;
+            const sel = selKey === key ? ' selected' : '';
+            const dot = groupBy === 'trader'
+              ? `<span class="trader-dot" style="background:${traderColor(key)};margin-right:6px;"></span>`
+              : '';
+            const tr = groupBy === 'trader' ? TRADER_BY_NAME[key] : null;
+            const reqText = (tr && tr.ll && tr.ll[curTier])
+              ? `${tr.ll[curTier].lvl} ур. • ${Number(tr.ll[curTier].rep).toFixed(2)}`
+              : `${doneCnt}/${allQs.length} сдано`;
+            return `
+              <div class="map-card${sel}" data-select-tier-group="${esc(key)}">
+                <div class="map-card-head">
+                  <span class="map-card-title" style="display:flex;align-items:center;">${dot}${esc(key)}</span>
+                  <span class="map-card-num${remCnt ? '' : ' zero'}">${remCnt}</span>
+                </div>
+                <div class="map-card-foot">
+                  <span>${esc(reqText)}</span>
+                  <span>${remCnt === 0 ? '✅ готово' : `${doneCnt}/${allQs.length}`}</span>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+
+    let detailHtml = '';
+    if (!selKey) {
+      detailHtml = `<div class="empty-state">👆 Кликни на любого ${groupBy === 'trader' ? 'торговца' : 'локацию'} выше, чтобы открыть квесты уровня ${TIER_META[curTier].short}.</div>`;
+    } else {
+      const allQs = groups[selKey];
+      const doneCnt = allQs.filter(q => isQuestDone(q.id)).length;
+      const remCnt = allQs.length - doneCnt;
+      const pct = allQs.length ? (doneCnt / allQs.length) * 100 : 0;
+      let subText = '';
+      if (groupBy === 'trader') {
+        const tr = TRADER_BY_NAME[selKey];
+        if (tr && tr.ll && tr.ll[curTier]) {
+          subText = `Открывается на ${tr.ll[curTier].lvl} ур. • реп ${Number(tr.ll[curTier].rep).toFixed(2)}`;
+        } else if (curTier === 1 && tr) {
+          subText = 'Доступно со старта (LL1)';
+        }
+      } else {
+        subText = `Квесты уровня ${TIER_META[curTier].short} на локации ${selKey}`;
+      }
+      const dot = groupBy === 'trader'
+        ? `<span class="trader-dot" style="background:${traderColor(selKey)};margin-right:6px;"></span>`
+        : '🗺️ ';
+      const activeRows = orderQuestsInSequence(allQs.filter(q => !isQuestDone(q.id)));
+      const doneRows = orderQuestsInSequence(allQs.filter(q => isQuestDone(q.id)));
+      const bodyHtml = hideDone
+        ? (activeRows.length ? activeRows.map(x => renderQuestRow(x.q, x.indent)).join('') : '<div class="empty-state" style="padding:12px;">✅ Все квесты здесь выполнены!</div>')
+          + (doneRows.length ? `<details class="done-details"><summary>✅ Выполненные (${doneRows.length}) — нажми, чтобы раскрыть</summary><div style="margin-top:6px;">${doneRows.map(x => renderQuestRow(x.q, x.indent)).join('')}</div></details>` : '')
+        : orderQuestsInSequence(allQs).map(x => renderQuestRow(x.q, x.indent)).join('');
+
+      detailHtml = `
+        <div class="stage-card${remCnt === 0 && allQs.length ? ' done' : ''}">
+          <div class="stage-head">
+            <div>
+              <h3 class="stage-title" style="display:flex;align-items:center;">${dot}${esc(selKey)} ${tierBadge(curTier)}</h3>
+              ${subText ? `<div class="stage-sub">${esc(subText)}</div>` : ''}
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="mono" style="font-weight:700;color:${remCnt === 0 ? 'var(--green)' : 'var(--amber)'}">${doneCnt}/${allQs.length}</span>
+              <button class="btn btn-sm" data-select-tier-group="${esc(selKey)}">Свернуть ✕</button>
+            </div>
+          </div>
+          <div class="progress-track" style="height:7px;margin-bottom:10px;">
+            <div class="progress-fill ${remCnt === 0 ? 'green' : ''}" style="width:${pct.toFixed(1)}%"></div>
+          </div>
+          ${bodyHtml}
+        </div>
+      `;
+    }
+
+    stagesBox.innerHTML = cardsHtml + detailHtml;
+  }
+
+  function getKappaChecklistData() {
+    const lvlOk = state.level >= 42;
+    const ll4Count = DB.traders.filter(t => getTraderLL(t.name) === 4).length;
+    const ll4Ok = DB.traders.length > 0 && ll4Count === DB.traders.length;
+    const fenceRep = Number(state.reps['Скупщик'] || 0);
+    const fenceOk = fenceRep >= 3.0;
+    const kQs = DB.quests.filter(q => q.kappaRequired);
+    const kDone = kQs.filter(q => isQuestDone(q.id)).length;
+    const colFound = COLLECTOR_ITEMS.filter(i => state.collector[i.id]).length;
+    return [
+      { title: 'Уровень ЧВК 42+', val: `${state.level} / 42`, ok: lvlOk },
+      { title: `LL4 у ${DB.traders.length} торговцев`, val: `${ll4Count} / ${DB.traders.length}`, ok: ll4Ok },
+      { title: 'Карма Скупщика ≥ 3.0', val: `${fenceRep.toFixed(2)} / 3.00`, ok: fenceOk },
+      { title: 'Обязательные квесты Каппы', val: `${kDone} / ${kQs.length}`, ok: kQs.length > 0 && kDone === kQs.length },
+      { title: 'Лут Коллекционера (FiR)', val: `${colFound} / 44`, ok: colFound === 44 }
+    ];
+  }
+
+  function renderAdvisor() {
+    const activeQs = DB.quests.filter(q => isQuestActive(q.id));
+    const avail = DB.quests.filter(q => getQuestStatus(q) === 'avail' && !isQuestActive(q.id));
+    const done = DB.quests.filter(q => isQuestDone(q.id));
+
+    const planBox = document.getElementById('myPlanBox');
+    if (!activeQs.length) {
+      planBox.innerHTML = `
+        <div class="empty-state">
+          <div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px;">В твоём плане пока пусто</div>
+          <div style="margin-bottom:12px;">Открой «Рейды по картам» или «Все квесты» и нажми <strong>☆</strong> рядом с квестами, которые взял в игре — они соберутся здесь по картам.</div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <button class="btn btn-amber" id="emptyGoMaps">🗺️ Выбрать по картам</button>
+            <button class="btn" id="emptyGoAll">🔎 Найти квест по названию</button>
+          </div>
+        </div>`;
+      const egm = document.getElementById('emptyGoMaps'); if (egm) egm.onclick = () => switchTab('maps');
+      const ega = document.getElementById('emptyGoAll'); if (ega) ega.onclick = () => switchTab('quests');
+    } else {
+      const grouped = {};
+      activeQs.forEach(q => {
+        if (!grouped[q.map]) grouped[q.map] = [];
+        grouped[q.map].push(q);
+      });
+      planBox.innerHTML = Object.entries(grouped)
+        .sort((a, b) => b[1].length - a[1].length)
+        .map(([map, items]) => {
+          const sumXp = items.reduce((s, q) => s + (q.xp || 0), 0);
+          return `
+            <div class="plan-map-group">
+              <div class="plan-map-head">
+                <div class="plan-map-title">🗺️ ${esc(map)} <span class="badge b-xp">+${fmt(sumXp)} XP</span></div>
+                <span class="mono muted">${items.length} кв.</span>
+              </div>
+              ${items.map(renderQuestRow).join('')}
+            </div>`;
+        }).join('');
+    }
+
+    const kQs = DB.quests.filter(q => q.kappaRequired);
+    const kDone = kQs.filter(q => isQuestDone(q.id)).length;
+    const availXp = activeQs.reduce((s, q) => s + (q.xp || 0), 0);
+    const colFound = COLLECTOR_ITEMS.filter(i => state.collector[i.id]).length;
+    document.getElementById('advisorKpis').innerHTML = `
+      <div class="kpi-card"><div class="lbl">⭐ В плане (в работе)</div><div class="val" style="color:var(--amber)">${activeQs.length}</div><div class="note">Потенциал: +${fmt(availXp)} XP</div></div>
+      <div class="kpi-card"><div class="lbl">Выполнено квестов</div><div class="val" style="color:var(--green)">${done.length} / ${DB.quests.length}</div><div class="note">${DB.quests.length ? ((done.length / DB.quests.length) * 100).toFixed(0) : 0}% базы</div></div>
+      <div class="kpi-card"><div class="lbl">Квестов на Каппу</div><div class="val" style="color:var(--cyan)">${kDone} / ${kQs.length}</div><div class="note">Из актуального API</div></div>
+      <div class="kpi-card"><div class="lbl">Коллекционер (FiR)</div><div class="val">${colFound} / 44</div><div class="note">Скупщик: ${Number(state.reps['Скупщик'] || 0).toFixed(2)}</div></div>
+    `;
+
+    const top = avail.map(q => ({ q, ...scoreQuest(q) })).sort((a, b) => b.score - a.score).slice(0, 6);
+    const topGrid = document.getElementById('topQuestsGrid');
+    if (!top.length) {
+      topGrid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Все доступные квесты уже в плане или выполнены.</div>`;
+    } else {
+      topGrid.innerHTML = top.map(({ q, reason }) => `
+        <div class="quest-card ${q.kappaRequired ? 'is-kappa' : ''}">
+          <div class="qc-head">
+            <div class="qc-title" data-open-quest="${esc(q.id)}">${esc(q.name)}</div>
+            <span class="badge b-xp">+${fmt(q.xp)}</span>
+          </div>
+          <div class="qc-meta">
+            <span class="badge b-trader"><span class="trader-dot" style="background:${traderColor(q.trader)};width:7px;height:7px;"></span>${esc(q.trader)}</span>
+            <span class="badge b-map">${esc(q.map)}</span>
+            ${q.kappaRequired ? '<span class="badge b-kappa">💎 КАППА</span>' : ''}
+          </div>
+          <div class="qc-obj">${esc((q.objectives && q.objectives[0]) || 'Нажми «Путь →», чтобы открыть цели')}</div>
+          <div class="qc-reason">★ ${esc(reason)}</div>
+          <div class="qc-actions">
+            <button class="btn btn-sm" data-toggle-active="${esc(q.id)}">☆ В план</button>
+            <button class="btn btn-sm btn-green" data-toggle-quest="${esc(q.id)}">Выполнить ✓</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    const phases = [
+      { id: 1, title: 'Этап 1: Уровни 1–14' },
+      { id: 2, title: 'Этап 2: Уровни 15–24' },
+      { id: 3, title: 'Этап 3: Уровни 25–34' },
+      { id: 4, title: 'Этап 4: Уровни 35+' }
+    ];
+    document.getElementById('phaseProgressBox').innerHTML = phases.map(p => {
+      const pqs = DB.quests.filter(q => q.phase === p.id);
+      const pdone = pqs.filter(q => isQuestDone(q.id)).length;
+      const pct = pqs.length ? (pdone / pqs.length) * 100 : 0;
+      return `
+        <div style="margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;">
+            <span><strong>${p.title}</strong></span>
+            <span class="mono" style="color:${pct === 100 ? 'var(--green)' : 'var(--amber)'}">${pdone}/${pqs.length}</span>
+          </div>
+          <div class="progress-track" style="height:8px;"><div class="progress-fill ${pct === 100 ? 'green' : ''}" style="width:${pct.toFixed(1)}%"></div></div>
+        </div>
+      `;
+    }).join('');
+
+    const closest = DB.traders.map(t => {
+      const ll = getTraderLL(t.name);
+      if (ll >= 4 || !t.ll[ll + 1]) return null;
+      const next = t.ll[ll + 1];
+      const repNow = Number(state.reps[t.name] || 0);
+      return { name: t.name, color: t.color, nextLL: ll + 1, lvlNeed: Math.max(0, next.lvl - state.level), repNeed: Math.max(0, Number((next.rep - repNow).toFixed(2))) };
+    }).filter(Boolean).sort((a, b) => (a.lvlNeed * 10 + a.repNeed * 20) - (b.lvlNeed * 10 + b.repNeed * 20))[0];
+
+    const tips = [
+      state.level < 15
+        ? `🔓 <strong>До 15 уровня:</strong> осталось ${fmt(Math.max(0, xpForLevel(15) - state.xp))} XP.`
+        : `✅ <strong>15+ уровень достигнут!</strong> До 42 ур. осталось ${fmt(Math.max(0, xpForLevel(42) - state.xp))} XP.`,
+      closest
+        ? `🤝 <strong>Ближайший апгрейд торговца:</strong> <span style="color:${closest.color};font-weight:700;">${esc(closest.name)} → LL${closest.nextLL}</span> (${closest.lvlNeed > 0 ? `ещё +${closest.lvlNeed} ур.` : 'ур. готов'}${closest.repNeed > 0 ? `, репа +${closest.repNeed.toFixed(2)}` : ', репа готова'}).`
+        : `🏆 Все 7 торговцев на максимуме (LL4)!`,
+      `💡 <strong>Как быстро отметить свой текущий прогресс:</strong> нажми на любой квест, который уже выполняешь → кнопка <em>«Отметить вместе с предыдущими»</em> одним кликом закроет всю его цепочку до него.`
+    ];
+    document.getElementById('nextGoalsBox').innerHTML = tips.map(t =>
+      `<div style="padding:9px 11px;background:var(--bg-card);border:1px solid var(--border);border-radius:6px;margin-bottom:8px;font-size:12.5px;">${t}</div>`
+    ).join('');
+  }
+
+  function renderMaps() {
+    document.getElementById('mapsGrid').innerHTML = DB.maps.map(m => {
+      const mAll = DB.quests.filter(q => questMatchesMap(q, m));
+      const mOpen = mAll.filter(q => !isQuestDone(q.id));
+      const c = [0, 0, 0, 0, 0];
+      mOpen.forEach(q => { c[getQuestTier(q)]++; });
+      const sel = state.ui.selectedMap === m ? ' selected' : '';
+      return `
+        <div class="map-card${sel}" data-select-map="${esc(m)}">
+          <div class="map-card-head">
+            <span class="map-card-title">${esc(m)}</span>
+            <span class="map-card-num${mOpen.length ? '' : ' zero'}">${mOpen.length}</span>
+          </div>
+          <div class="map-card-foot">
+            <span>I:${c[1]} • II:${c[2]} • III:${c[3]} • IV:${c[4]}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const curMap = DB.maps.includes(state.ui.selectedMap) ? state.ui.selectedMap : (DB.maps[0] || 'Любая');
+    const mf = state.ui.mapFilter || 'open';
+    document.getElementById('selectedMapTitle').textContent = `🗺️ ${curMap} — по уровням квестов (LL1–LL4)`;
+    document.querySelectorAll('.map-filter').forEach(b => b.classList.toggle('active', b.dataset.mf === mf));
+
+    const mapAll = DB.quests.filter(q => questMatchesMap(q, curMap));
+    const mapDoneCnt = mapAll.filter(q => isQuestDone(q.id)).length;
+    const doneFilterBtn = document.querySelector('.map-filter[data-mf="done"]');
+    if (doneFilterBtn) doneFilterBtn.textContent = `✅ Выполнено (${mapDoneCnt})`;
+    const box = document.getElementById('selectedMapQuests');
+
+    if (mf === 'open') {
+      const openQs = mapAll.filter(q => !isQuestDone(q.id));
+      if (!openQs.length) {
+        box.innerHTML = `<div class="empty-state">На карте «${esc(curMap)}» все квесты выполнены!</div>`;
+        return;
+      }
+      let openedFirst = false;
+      box.innerHTML = [1, 2, 3, 4].map(t => {
+        const tqs = openQs.filter(q => getQuestTier(q) === t);
+        if (!tqs.length) return '';
+        const isOpen = !openedFirst;
+        openedFirst = true;
+        const ordered = orderQuestsInSequence(tqs);
+        return `
+          <details class="map-ll-details"${isOpen ? ' open' : ''}>
+            <summary class="map-ll-heading" style="color:${TIER_META[t].color};">
+              <span>${TIER_META[t].label}</span>
+              <span>${tqs.length} кв. ▾</span>
+            </summary>
+            <div style="margin-bottom:8px;">${ordered.map(x => renderQuestRow(x.q, x.indent)).join('')}</div>
+          </details>
+        `;
+      }).join('');
+      return;
+    }
+
+    let qs = mapAll;
+    if (mf === 'll1' || mf === 'll2' || mf === 'll3' || mf === 'll4') {
+      const want = parseInt(mf.slice(2), 10);
+      qs = qs.filter(q => getQuestTier(q) === want && !isQuestDone(q.id));
+    } else if (mf === 'active') qs = qs.filter(q => isQuestActive(q.id));
+    else if (mf === 'done') qs = qs.filter(q => isQuestDone(q.id));
+
+    const ordered = orderQuestsInSequence(qs);
+    box.innerHTML = ordered.length ? ordered.slice(0, 220).map(x => renderQuestRow(x.q, x.indent)).join('') : `<div class="empty-state">На карте «${esc(curMap)}» нет квестов в этом фильтре.</div>`;
+  }
+
+  function formatObjHtml(text) {
+    return esc(text)
+      .replace(/(\(×\d+\))/g, '<span class="cnt-hl">$1</span>')
+      .replace(/(\[FiR\])/g, '<span class="fir-hl">$1</span>');
+  }
+
+  function compactObjectives(list) {
+    const raw = (list || []).filter(Boolean);
+    const filtered = raw.filter((o, i) => !(i > 0 && /^Передать предмет(\s*\(×\d+\))?(\s*\[FiR\])?$/.test(o)));
+    return filtered.length ? filtered : raw;
+  }
+
+  function renderQuestRow(q, indent = 0) {
+    const st = getQuestStatus(q);
+    const act = isQuestActive(q.id);
+    const tier = getQuestTier(q);
+    const indentCls = indent > 0 ? ` indent-${Math.min(indent, 3)}` : '';
+    const preNames = (q.prereqs || []).filter(pid => !isQuestDone(pid)).map(pid => QUEST_BY_ID[pid]?.name || pid);
+    const preHint = (st !== 'done' && preNames.length) ? `после: ${preNames.slice(0, 2).join(', ')}${preNames.length > 2 ? '…' : ''}` : '';
+    const objs = compactObjectives(q.objectives);
+    const maxShow = 4;
+    const objHtml = objs.slice(0, maxShow).map(o => `<div class="qc-obj-line">• ${formatObjHtml(o)}</div>`).join('')
+      + (objs.length > maxShow ? `<div class="dim mono" style="font-size:11px;">+ещё ${objs.length - maxShow} (нажми «Путь →»)</div>` : '');
+    const catCls = q.category === 'season' ? ' is-season' : q.category === 'story' ? ' is-story' : '';
+    const catBadge = q.category === 'season' ? '<span class="badge b-season">🌐 СЕЗОН</span> ' : q.category === 'story' ? '<span class="badge b-story">📜 СЮЖЕТ</span> ' : '';
+    const mapLabel = (q.maps && q.maps.length > 1) ? `${q.maps.slice(0, 2).join(', ')}${q.maps.length > 2 ? '…' : ''}` : q.map;
+    const xpLabel = q.rewardText ? `🎁` : `+${fmt(q.xp)}`;
+    return `
+      <div class="quest-row${st === 'done' ? ' is-done' : ''}${q.kappaRequired ? ' is-kappa' : ''}${catCls}${act ? ' is-starred' : ''}${indentCls}">
+        <div class="row-actions">
+          <button class="star-btn${act ? ' active' : ''}" data-toggle-active="${esc(q.id)}" title="${act ? 'Убрать из плана' : 'Добавить в мой план'}" ${st === 'done' ? 'disabled style="opacity:.3"' : ''}>${act ? '★' : '☆'}</button>
+          <button class="check-btn${st === 'done' ? ' checked' : ''}" data-toggle-quest="${esc(q.id)}" title="Отметить выполненным">✓</button>
+        </div>
+        <div>
+          <div class="qc-title" data-open-quest="${esc(q.id)}">${indent > 0 ? '<span style="color:var(--amber);margin-right:4px;">↳</span>' : ''}${catBadge}${esc(q.name)} ${q.kappaRequired ? '<span class="badge b-kappa">💎</span>' : ''} ${(q.keys && q.keys.length) ? '<span class="badge b-medium" title="Нужен ключ">🔑</span>' : ''} ${(q.bring && q.bring.length) ? '<span class="badge b-kappa" title="Нужно взять с собой">🎒</span>' : ''}</div>
+          ${preHint ? `<div class="dim mono" style="font-size:11px;">↳ ${esc(preHint)}</div>` : ''}
+        </div>
+        <div class="qr-hide-sm"><span class="badge b-trader"><span class="trader-dot" style="background:${traderColor(q.trader)};width:7px;height:7px;"></span>${esc(q.trader)}</span></div>
+        <div class="qr-hide-sm"><span class="badge b-map" title="${esc((q.maps || [q.map]).join(', '))}">${esc(mapLabel)}</span></div>
+        <div class="qr-hide-sm">${tierBadge(tier)}</div>
+        <div class="qr-hide-sm"><span class="badge b-xp" title="${esc(q.rewardText || '')}">${xpLabel}</span></div>
+        <div class="qr-hide-sm qc-obj-list">${objHtml}</div>
+        <div style="text-align:right;">
+          <button class="btn btn-sm" data-open-quest="${esc(q.id)}">Путь →</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function populateTraderFilter() {
+    const sel = document.getElementById('qTrader');
+    const cur = sel.value;
+    sel.innerHTML = '<option value="all">Все торговцы</option>';
+    const names = [...new Set(DB.quests.map(q => q.trader))].sort((a, b) => a.localeCompare(b, 'ru'));
+    names.forEach(n => {
+      const opt = document.createElement('option');
+      opt.value = n; opt.textContent = n;
+      sel.appendChild(opt);
+    });
+    if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+  }
+
+  function renderQuests() {
+    const search = document.getElementById('qSearch').value.trim().toLowerCase();
+    const phase = document.getElementById('qPhase').value;
+    const trader = document.getElementById('qTrader').value;
+    const status = document.getElementById('qStatus').value;
+    const kappaOnly = !!state.ui.qKappaOnly;
+    const qHideDone = !!state.ui.questsHideDone;
+    const limit = parseInt(document.getElementById('qLimit').value, 10) || 120;
+    document.getElementById('qKappaOnly').classList.toggle('active', kappaOnly);
+    const qhd = document.getElementById('questsHideDone');
+    if (qhd) qhd.classList.toggle('active', qHideDone);
+
+    let qs = DB.quests.filter(q => {
+      if (phase !== 'all' && String(q.phase) !== phase) return false;
+      if (trader !== 'all' && q.trader !== trader) return false;
+      if (status === 'active' && !isQuestActive(q.id)) return false;
+      else if (status !== 'all' && status !== 'active' && getQuestStatus(q) !== status) return false;
+      if (status === 'all' && qHideDone && isQuestDone(q.id)) return false;
+      if (kappaOnly && !q.kappaRequired) return false;
+      if (search) {
+        const hay = `${q.name} ${q.trader} ${q.map} ${(q.objectives || []).join(' ')}`.toLowerCase();
+        if (!hay.includes(search)) return false;
+      }
+      return true;
+    });
+
+    qs.sort((a, b) => {
+      const ord = { avail: 0, locked: 1, done: 2 };
+      const sd = ord[getQuestStatus(a)] - ord[getQuestStatus(b)];
+      if (sd !== 0) return sd;
+      return (b.kappaRequired - a.kappaRequired) || (a.minLevel - b.minLevel) || (b.xp - a.xp);
+    });
+
+    const box = document.getElementById('questsListContainer');
+    if (!qs.length) {
+      box.innerHTML = `<div class="empty-state">Ничего не найдено по фильтрам.</div>`;
+      return;
+    }
+    const shown = qs.slice(0, limit);
+    const tail = qs.length > limit ? `<div class="muted mono" style="text-align:center;padding:10px;font-size:12px;">Показано ${shown.length} из ${qs.length}. Уточни фильтр или увеличь лимит.</div>` : '';
+    box.innerHTML = shown.map(renderQuestRow).join('') + tail;
+  }
+
+  function renderTraders() {
+    const kData = getKappaChecklistData();
+    const coreOk = kData.slice(0, 4).filter(x => x.ok).length;
+    document.getElementById('kappaScoreText').textContent = coreOk === 4 ? 'ГОТОВО К «КОЛЛЕКЦИОНЕРУ»!' : `Выполнено условий: ${coreOk} из 4`;
+    document.getElementById('kappaChecklist').innerHTML = kData.map(it => `
+      <div class="kc-item ${it.ok ? 'ok' : ''}">
+        <span class="kc-icon">${it.ok ? '✅' : '⏳'}</span>
+        <div>
+          <div style="font-weight:700;font-size:12.5px;">${esc(it.title)}</div>
+          <div class="mono muted" style="font-size:12px;">${esc(it.val)}</div>
+        </div>
+      </div>
+    `).join('');
+
+    const cards = DB.traders.map(t => {
+      const ll = getTraderLL(t.name);
+      const rep = Number(state.reps[t.name] || 0);
+      const maxRep = t.ll[4]?.rep || 1;
+      const pct = Math.min(100, Math.max(0, (rep / maxRep) * 100));
+      const reqs = [2, 3, 4].map(k => {
+        const r = t.ll[k];
+        if (!r) return '';
+        const met = state.level >= r.lvl && rep >= r.rep;
+        return `<div class="ll-req-box${met ? ' met' : ''}"><div><strong>LL${k}</strong></div><div>${r.lvl} ур.</div><div>${Number(r.rep).toFixed(2)}</div></div>`;
+      }).join('');
+      return `
+        <div class="trader-card${ll === 4 ? ' ll4' : ''}">
+          <div class="trader-head">
+            <div class="trader-name"><span class="trader-dot" style="background:${t.color}"></span>${esc(t.name)}</div>
+            <span class="ll-badge${ll === 4 ? ' max' : ''}">LL${ll}</span>
+          </div>
+          <div class="rep-controls">
+            <button class="btn btn-sm" data-rep-delta="${esc(t.name)}:-0.1">-0.1</button>
+            <input type="number" step="0.05" value="${rep.toFixed(2)}" data-rep-input="${esc(t.name)}">
+            <button class="btn btn-sm" data-rep-delta="${esc(t.name)}:0.1">+0.1</button>
+          </div>
+          <div class="progress-track" style="height:7px;"><div class="progress-fill ${ll === 4 ? 'green' : ''}" style="width:${pct.toFixed(1)}%"></div></div>
+          <div class="ll-reqs">${reqs}</div>
+        </div>
+      `;
+    });
+
+    const fRep = Number(state.reps['Скупщик'] || 0);
+    const fPct = Math.min(100, Math.max(0, (fRep / 3.0) * 100));
+    cards.push(`
+      <div class="trader-card${fRep >= 3 ? ' ll4' : ''}">
+        <div class="trader-head">
+          <div class="trader-name"><span class="trader-dot" style="background:#5bc0de"></span>Скупщик (Карма)</div>
+          <span class="ll-badge${fRep >= 3 ? ' max' : ''}">${fRep >= 3 ? 'ГОТОВО' : 'ЦЕЛЬ 3.0'}</span>
+        </div>
+        <div class="rep-controls">
+          <button class="btn btn-sm" data-rep-delta="Скупщик:-0.1">-0.1</button>
+          <input type="number" step="0.05" value="${fRep.toFixed(2)}" data-rep-input="Скупщик">
+          <button class="btn btn-sm" data-rep-delta="Скупщик:0.1">+0.1</button>
+        </div>
+        <div class="progress-track" style="height:7px;"><div class="progress-fill cyan" style="width:${fPct.toFixed(1)}%"></div></div>
+        <div class="dim" style="font-size:11.5px;">Платные выходы на авто + совместные выходы для быстрого фарма кармы.</div>
+      </div>
+    `);
+    document.getElementById('tradersGrid').innerHTML = cards.join('');
+
+    const colSearch = document.getElementById('colSearch').value.trim().toLowerCase();
+    const missingOnly = !!state.ui.colMissingOnly;
+    document.getElementById('colMissingOnly').classList.toggle('active', missingOnly);
+    const foundTotal = COLLECTOR_ITEMS.filter(i => state.collector[i.id]).length;
+    document.getElementById('colCountLabel').textContent = `${foundTotal} / 44`;
+
+    const items = COLLECTOR_ITEMS.filter(i => {
+      if (missingOnly && state.collector[i.id]) return false;
+      if (colSearch && !`${i.ru} ${i.en}`.toLowerCase().includes(colSearch)) return false;
+      return true;
+    });
+    document.getElementById('collectorGrid').innerHTML = items.map(i => {
+      const f = !!state.collector[i.id];
+      return `
+        <div class="col-item${f ? ' found' : ''}" data-toggle-col="${i.id}">
+          <span class="check-btn${f ? ' checked' : ''}" style="flex-shrink:0;">✓</span>
+          <div><div class="ru">${esc(i.ru)}</div><div class="en">${esc(i.en)}</div></div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function formatGuideText(raw) {
+    return esc(raw || '').split(/\n/).map(line => {
+      const m = line.match(/^==+\s*(.+?)\s*==+\s*$/);
+      if (m) return `<h5>${m[1]}</h5>`;
+      if (!line.trim()) return '';
+      return `<p>${line}</p>`;
+    }).join('');
+  }
+
+  const clientGuideCache = new Map();
+  function cleanWikiExtractClient(text) {
+    if (!text) return '';
+    const skip = /^(==+\s*(диалог|начальный диалог|диалог завершения|награды|галерея|история изменений|интересные факты|dialogue|rewards|gallery|patch notes|trivia)\s*==+)/i;
+    const hRe = /^==+\s*(.+?)\s*==+\s*$/;
+    const out = []; let skipping = false;
+    for (const line of text.split(/\r?\n/)) {
+      if (hRe.test(line)) {
+        if (skip.test(line)) { skipping = true; continue; }
+        skipping = false; out.push(line); continue;
+      }
+      if (!skipping) out.push(line);
+    }
+    const cleaned = out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    return cleaned.length > 4200 ? cleaned.slice(0, 4200) + '\n\n… (полная версия на Вики)' : cleaned;
+  }
+
+  async function fetchWikiGuideDirect(name, wikiUrl) {
+    const key = `${name}|${wikiUrl}`;
+    if (clientGuideCache.has(key)) return clientGuideCache.get(key);
+    let result = null;
+    const tryRu = async (title) => {
+      const u = `https://escapefromtarkov.fandom.com/ru/api.php?action=query&prop=extracts&explaintext=1&redirects=1&titles=${encodeURIComponent(title)}&format=json&origin=*`;
+      const j = await (await fetch(u)).json();
+      const first = Object.values(j?.query?.pages || {})[0];
+      if (first && !first.missing && first.extract) {
+        return { ok: true, lang: 'ru', title: first.title, url: `https://escapefromtarkov.fandom.com/ru/wiki/${encodeURIComponent(first.title.replace(/ /g, '_'))}`, text: cleanWikiExtractClient(first.extract) };
+      }
+      return null;
+    };
+    try {
+      result = await tryRu(name);
+      if (!result) {
+        const sj = await (await fetch(`https://escapefromtarkov.fandom.com/ru/api.php?action=query&list=search&srsearch=${encodeURIComponent(name)}&srlimit=1&format=json&origin=*`)).json();
+        const hit = sj?.query?.search?.[0]?.title;
+        if (hit) result = await tryRu(hit);
+      }
+    } catch {}
+    if (!result && wikiUrl && wikiUrl.includes('/wiki/')) {
+      try {
+        const slug = decodeURIComponent(wikiUrl.split('/wiki/')[1].split('#')[0]);
+        const j = await (await fetch(`https://escapefromtarkov.fandom.com/api.php?action=query&prop=extracts&explaintext=1&redirects=1&titles=${encodeURIComponent(slug)}&format=json&origin=*`)).json();
+        const first = Object.values(j?.query?.pages || {})[0];
+        if (first && !first.missing && first.extract) {
+          result = { ok: true, lang: 'en', title: first.title, url: wikiUrl, text: cleanWikiExtractClient(first.extract) };
+        }
+      } catch {}
+    }
+    if (!result) result = { ok: false };
+    clientGuideCache.set(key, result);
+    return result;
+  }
+
+  async function loadQuestGuide(q) {
+    const slot = document.getElementById('questGuideBody');
+    if (!slot) return;
+    try {
+      let g = null;
+      if (IS_LOCAL_SERVER) {
+        try {
+          g = await (await fetch(`/api/guide?name=${encodeURIComponent(q.name)}&wiki=${encodeURIComponent(q.wikiLink || '')}`)).json();
+        } catch {}
+      }
+      if (!g || !g.ok) {
+        g = await fetchWikiGuideDirect(q.name, q.wikiLink || '');
+      }
+      if (!document.getElementById('questGuideBody') || document.getElementById('questGuideBody').dataset.qid !== q.id) return;
+      if (g && g.ok && g.text) {
+        const badge = g.lang === 'ru' ? 'RU Вики' : 'EN Вики (RU-страницы нет)';
+        document.getElementById('questGuideBody').innerHTML =
+          `<div class="muted mono" style="font-size:11px;margin-bottom:6px;">Источник: ${badge} • <a href="${esc(g.url)}" target="_blank" rel="noopener" style="color:var(--amber);">Открыть со скринами ↗</a></div>` +
+          formatGuideText(g.text);
+      } else {
+        document.getElementById('questGuideBody').innerHTML = `<div class="muted">Статья не найдена автоматически — открой <a href="https://escapefromtarkov.fandom.com/ru/wiki/${encodeURIComponent(q.name.replace(/ /g, '_'))}" target="_blank" rel="noopener" style="color:var(--amber);">RU Вики ↗</a>${q.wikiLink ? ` или <a href="${esc(q.wikiLink)}" target="_blank" rel="noopener" style="color:var(--cyan);">EN Вики ↗</a>` : ''}.</div>`;
+      }
+    } catch {
+      const el = document.getElementById('questGuideBody');
+      if (el) el.innerHTML = `<div class="muted">Не удалось загрузить гайд — открой <a href="https://escapefromtarkov.fandom.com/ru/wiki/${encodeURIComponent(q.name.replace(/ /g, '_'))}" target="_blank" rel="noopener" style="color:var(--amber);">RU Вики ↗</a>.</div>`;
+    }
+  }
+
+  function openQuestModal(id) {
+    const q = QUEST_BY_ID[id];
+    if (!q) return;
+    const st = getQuestStatus(q);
+    const missingAnc = getMissingAncestors(q.id);
+    const ruWikiUrl = `https://escapefromtarkov.fandom.com/ru/wiki/${encodeURIComponent(q.name.replace(/ /g, '_'))}`;
+
+    const prevHtml = (q.prereqs || []).length
+      ? q.prereqs.map(pid => {
+          const p = QUEST_BY_ID[pid];
+          const pd = isQuestDone(pid);
+          return `<button class="flow-link${pd ? ' done' : ''}" data-open-quest="${esc(pid)}">${pd ? '✅' : '🔒'} ${esc(p ? p.name : pid)}</button>`;
+        }).join('')
+      : '<div class="dim" style="font-size:12px;">Стартовый квест (нет пререквизитов)</div>';
+
+    const nextIds = CHILDREN_MAP[q.id] || [];
+    const nextHtml = nextIds.length
+      ? nextIds.map(cid => {
+          const c = QUEST_BY_ID[cid];
+          const cd = isQuestDone(cid);
+          return `<button class="flow-link${cd ? ' done' : ''}" data-open-quest="${esc(cid)}">${cd ? '✅' : '→'} ${esc(c ? c.name : cid)}</button>`;
+        }).join('')
+      : '<div class="dim" style="font-size:12px;">Финал этой ветки</div>';
+
+    const objHtml = (q.objectives && q.objectives.length)
+      ? `<ul class="obj-list">${q.objectives.map(o => `<li>${formatObjHtml(o)}</li>`).join('')}</ul>`
+      : '<div class="dim" style="font-size:12.5px;">Цели не указаны в базе API.</div>';
+
+    const reqCards = [];
+    if (q.keys && q.keys.length) {
+      reqCards.push(`<div class="req-card keys"><div class="req-lbl">🔑 Нужные ключи</div>${q.keys.map(k => `<div>• ${esc(k)}</div>`).join('')}</div>`);
+    }
+    if (q.bring && q.bring.length) {
+      reqCards.push(`<div class="req-card bring"><div class="req-lbl">🎒 Взять с собой в рейд</div>${q.bring.map(b => `<div>• ${formatObjHtml(b)}</div>`).join('')}</div>`);
+    }
+    const reqStripHtml = reqCards.length ? `<div class="req-strip">${reqCards.join('')}</div>` : '';
+
+    const traderReqHtml = (q.traderReqs && q.traderReqs.length)
+      ? `<div class="mono muted" style="font-size:11.5px;margin-top:8px;">Треб. торговцев: ${q.traderReqs.map(r => `${esc(r.traderName)} LL${r.level}`).join(', ')}</div>`
+      : '';
+    const rewardLine = q.rewardText ? `<div class="mono" style="font-size:12px;color:var(--amber);margin-top:8px;">🎁 Награда / открывает: ${esc(q.rewardText)}</div>` : '';
+
+    const bulkBtn = missingAnc.length > 0
+      ? `<button class="btn btn-sm btn-cyan" style="margin-top:8px;width:100%;justify-content:center;" data-mark-chain="${esc(q.id)}">✓ Отметить + предыдущие (${missingAnc.length})</button>`
+      : '';
+
+    document.getElementById('questModalContent').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;">
+        <div>
+          <div class="mono muted" style="font-size:11px;text-transform:uppercase;">${TIER_META[getQuestTier(q)].short} • ID: ${esc(q.id)}</div>
+          <h2 style="margin:4px 0 8px;font-size:20px;">${esc(q.name)}</h2>
+          <div class="qc-meta">
+            <span class="badge b-trader"><span class="trader-dot" style="background:${traderColor(q.trader)};width:7px;height:7px;"></span>${esc(q.trader)}</span>
+            <span class="badge b-map">${esc(q.map)}</span>
+            ${tierBadge(getQuestTier(q))}
+            <span class="badge b-xp">+${fmt(q.xp)} XP</span>
+            ${q.rep ? `<span class="badge b-map">${q.rep > 0 ? '+' : ''}${q.rep.toFixed(2)} реп.</span>` : ''}
+            ${q.kappaRequired ? '<span class="badge b-kappa">💎 КАППА</span>' : ''}
+            <button class="btn btn-sm btn-cyan" data-focus-graph="${esc(q.id)}">🕸️ На карте</button>
+            <a class="btn btn-sm btn-amber" href="${esc(ruWikiUrl)}" target="_blank" rel="noopener">RU Вики (скрины) ↗</a>
+            ${q.wikiLink ? `<a class="btn btn-sm" href="${esc(q.wikiLink)}" target="_blank" rel="noopener">EN Вики ↗</a>` : ''}
+          </div>
+        </div>
+        <button class="modal-close" id="btnCloseModal">✕</button>
+      </div>
+
+      ${reqStripHtml}
+
+      <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:6px;padding:12px;margin-bottom:10px;">
+        <div style="font-size:11px;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px;">Актуальные цели из игры</div>
+        ${objHtml}
+        ${rewardLine}
+        ${traderReqHtml}
+      </div>
+
+      <div class="guide-box" id="questGuideBody" data-qid="${esc(q.id)}">
+        <div class="muted mono">⏳ Загружаю подробное прохождение (где комната, ключи, маршрут) с Вики...</div>
+      </div>
+
+      <div class="flow-grid">
+        <div class="flow-col"><h4>До (пререквизиты)</h4>${prevHtml}</div>
+        <div class="flow-sep">→</div>
+        <div class="flow-col" style="border-color:var(--amber);text-align:center;">
+          <h4>Текущий квест</h4>
+          <div style="font-weight:700;margin-bottom:8px;">${esc(q.name)}</div>
+          <button class="btn ${st === 'done' ? 'btn-danger' : 'btn-green'}" style="width:100%;justify-content:center;" data-toggle-quest="${esc(q.id)}" data-refresh-modal="${esc(q.id)}">
+            ${st === 'done' ? 'Снять отметку' : 'Отметить выполненным ✓'}
+          </button>
+          ${bulkBtn}
+        </div>
+        <div class="flow-sep">→</div>
+        <div class="flow-col"><h4>Открывает после</h4>${nextHtml}</div>
+      </div>
+    `;
+    document.getElementById('questModalBackdrop').classList.add('open');
+    document.body.classList.add('modal-open');
+    loadQuestGuide(q);
+  }
+
+  function closeModal() {
+    document.getElementById('questModalBackdrop').classList.remove('open');
+    document.body.classList.remove('modal-open');
+  }
+
+  function switchTab(tab) {
+    state.ui.tab = tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tab));
+    saveState();
+  }
+
+  function renderStorySeason() {
+    const slot = document.getElementById('storySubContent');
+    if (!slot) return;
+    const sub = state.ui.storySub === 'story' ? 'story' : 'season';
+    const hideDone = state.ui.storyHideDone !== false;
+
+    const btnS = document.getElementById('storySubSeason');
+    const btnM = document.getElementById('storySubMain');
+    const btnH = document.getElementById('storyHideDone');
+    if (btnS) btnS.classList.toggle('btn-amber', sub === 'season');
+    if (btnM) btnM.classList.toggle('btn-amber', sub === 'story');
+    if (btnH) {
+      const listAll = sub === 'season' ? SEASONAL_QUESTS : STORY_CHAPTERS;
+      const dCnt = listAll.filter(x => isQuestDone(x.id)).length;
+      btnH.classList.toggle('active', hideDone);
+      btnH.textContent = hideDone ? `🙈 Скрыто выполненных: ${dCnt}` : `👁 Скрыть выполненные (${dCnt})`;
+    }
+
+    const list = sub === 'season' ? SEASONAL_QUESTS : STORY_CHAPTERS;
+    const doneItems = list.filter(x => isQuestDone(x.id));
+    const openItems = list.filter(x => !isQuestDone(x.id));
+
+    const rowFn = (item) => {
+      const done = isQuestDone(item.id);
+      const cls = sub === 'season' ? 'season' : 'story';
+      return `
+        <div class="special-row ${cls}${done ? ' done' : ''}">
+          <div class="special-num">${item.num}.</div>
+          <div><button class="check-btn${done ? ' checked' : ''}" data-toggle-quest="${item.id}" title="Отметить выполненным">✓</button></div>
+          <div>
+            <div class="qc-title" data-open-quest="${item.id}">${esc(item.name)}</div>
+            <div class="mono dim" style="font-size:11px;">${esc(item.en)}${item.group ? ' • ' + esc(item.group) : ''}</div>
+          </div>
+          <div class="qr-hide-sm"><span class="badge b-map">${esc((item.maps || [item.map]).join(', '))}</span></div>
+          <div class="qr-hide-sm" style="font-size:12.5px;color:var(--text-muted);">
+            <div>${esc(item.obj)}</div>
+            <div class="mono" style="font-size:11px;color:var(--amber);margin-top:3px;">🎁 ${esc(item.reward)}</div>
+          </div>
+          <div style="text-align:right;display:flex;gap:4px;justify-content:flex-end;">
+            <button class="btn btn-sm" data-open-quest="${item.id}">Путь →</button>
+          </div>
+        </div>
+      `;
+    };
+
+    const note = sub === 'season'
+      ? `<div class="note-box"><strong>Правило UNTAR Control:</strong> всегда держи <strong>Рацию UNTAR</strong> в спецслоте (покупается у Миротворца за ~91 €) и <strong>не стреляй по бойцам ООН</strong> — иначе словишь враждебность до конца рейда и закроешь выходы ООН.</div>`
+      : `<div class="note-box"><strong>Порядок основного сюжета:</strong> <code>1. Тур</code> → <code>2. Падающие небеса</code> → <code>3. Билет</code> (4 концовки). Главы 4–10 — расследования, их можно проходить параллельно.</div>`;
+
+    const body = hideDone
+      ? (openItems.length ? openItems.map(rowFn).join('') : '<div class="empty-state">✅ Все квесты в этом разделе выполнены!</div>')
+        + (doneItems.length ? `<details class="done-details"><summary>✅ Выполненные (${doneItems.length}) — нажми, чтобы раскрыть</summary><div style="margin-top:6px;">${doneItems.map(rowFn).join('')}</div></details>` : '')
+      : list.map(rowFn).join('');
+
+    slot.innerHTML = note + body;
+  }
+
+  function populateGraphControls() {
+    const sel = document.getElementById('graphTraderSelect');
+    if (sel) {
+      const cur = state.ui.graphTrader || 'Прапор';
+      const opts = ['Прапор', 'Терапевт', 'Лыжник', 'Миротворец', 'Механик', 'Барахольщик', 'Егерь', 'Сюжет', 'KAPPA'];
+      sel.innerHTML = opts.map(o => `<option value="${esc(o)}">${o === 'KAPPA' ? '💎 Все квесты на Каппу' : esc(o)}</option>`).join('');
+      if (opts.includes(cur)) sel.value = cur;
+    }
+    const dl = document.getElementById('graphQuestList');
+    if (dl && dl.options.length !== DB.quests.length) {
+      dl.innerHTML = DB.quests.map(q => `<option value="${esc(q.name)}">`).join('');
+    }
+  }
+
+  function getChainSet(focusId) {
+    const s = new Set([focusId]);
+    const walkUp = (id) => {
+      const q = QUEST_BY_ID[id];
+      if (!q) return;
+      (q.prereqs || []).forEach(pid => { if (!s.has(pid)) { s.add(pid); walkUp(pid); } });
+    };
+    const walkDown = (id) => {
+      (CHILDREN_MAP[id] || []).forEach(cid => { if (!s.has(cid)) { s.add(cid); walkDown(cid); } });
+    };
+    walkUp(focusId);
+    walkDown(focusId);
+    return s;
+  }
+
+  function renderQuestGraph() {
+    populateGraphControls();
+    const stage = document.getElementById('graphStage');
+    const nodesEl = document.getElementById('graphNodes');
+    const edgesEl = document.getElementById('graphEdges');
+    const banner = document.getElementById('graphFocusBanner');
+    if (!stage || !nodesEl || !edgesEl) return;
+
+    const gt = state.ui.graphTrader || 'Прапор';
+    const chainsOnly = !!state.ui.graphChainsOnly;
+    const hideDone = !!state.ui.graphHideDone;
+    const zoom = Math.min(1.5, Math.max(0.5, Number(state.ui.graphZoom || 1)));
+    const focusId = state.ui.graphFocusId;
+
+    document.getElementById('graphChainsOnly').classList.toggle('active', chainsOnly);
+    document.getElementById('graphHideDone').classList.toggle('active', hideDone);
+    document.getElementById('graphZoomLabel').textContent = Math.round(zoom * 100) + '%';
+
+    let list = gt === 'KAPPA'
+      ? DB.quests.filter(q => q.kappaRequired || DB.quests.some(k => k.kappaRequired && (k.prereqs || []).includes(q.id)))
+      : DB.quests.filter(q => q.trader === gt);
+
+    if (chainsOnly) {
+      list = list.filter(q => (q.prereqs && q.prereqs.length) || (CHILDREN_MAP[q.id] && CHILDREN_MAP[q.id].length));
+    }
+    if (hideDone) {
+      list = list.filter(q => !isQuestDone(q.id));
+    }
+
+    // Focus banner
+    if (focusId && QUEST_BY_ID[focusId]) {
+      const fq = QUEST_BY_ID[focusId];
+      const fTier = getQuestTier(fq);
+      const tr = TRADER_BY_NAME[fq.trader];
+      const llReq = (tr && tr.ll && tr.ll[fTier]) ? `${fq.trader} LL${fTier} (${tr.ll[fTier].lvl} ур., реп ${Number(tr.ll[fTier].rep).toFixed(2)})` : `${fq.trader} LL${fTier}`;
+      const preNames = (fq.prereqs || []).map(pid => QUEST_BY_ID[pid]?.name || pid);
+      const kidNames = (CHILDREN_MAP[fq.id] || []).map(cid => QUEST_BY_ID[cid]?.name || cid);
+      banner.innerHTML = `<div class="note-box" style="margin-bottom:10px;">
+        <strong>🎯 Цель: ${esc(fq.name)}</strong> (${esc(llReq)}) •
+        <strong>До:</strong> ${preNames.length ? esc(preNames.join(', ')) : 'нет (открывается пулом LL)'} •
+        <strong>После:</strong> ${kidNames.length ? esc(kidNames.join(', ')) : '⏹ тупиковый квест'}
+      </div>`;
+    } else {
+      banner.innerHTML = `<div class="muted" style="font-size:12px;margin-bottom:8px;">Наведи на любой квест, чтобы подсветить всю его цепочку. Клик — открыть гайд, ключи и отметки. <code>⏹ тупик</code> — ничего не открывает.</div>`;
+    }
+
+    const NODE_W = 214, NODE_H = 78, COL_GAP = 72, ROW_GAP = 16, PAD_X = 24, TOP_Y = 58;
+    const cols = { 1: [], 2: [], 3: [], 4: [] };
+    list.forEach(q => { cols[getQuestTier(q)].push(q); });
+
+    const pos = {};
+    let maxRows = 1;
+    [1, 2, 3, 4].forEach(t => {
+      const ordered = orderQuestsInSequence(cols[t]);
+      maxRows = Math.max(maxRows, ordered.length);
+      const x = PAD_X + (t - 1) * (NODE_W + COL_GAP);
+      ordered.forEach((entry, row) => {
+        pos[entry.q.id] = { x, y: TOP_Y + row * (NODE_H + ROW_GAP), tier: t, indent: entry.indent };
+      });
+    });
+
+    const stageW = PAD_X * 2 + 4 * NODE_W + 3 * COL_GAP;
+    const stageH = TOP_Y + maxRows * (NODE_H + ROW_GAP) + 32;
+    stage.style.width = stageW + 'px';
+    stage.style.height = stageH + 'px';
+    stage.style.transform = `scale(${zoom})`;
+    edgesEl.setAttribute('width', stageW);
+    edgesEl.setAttribute('height', stageH);
+
+    // Column headers
+    const trObj = gt !== 'KAPPA' ? TRADER_BY_NAME[gt] : null;
+    const headersHtml = [1, 2, 3, 4].map(t => {
+      const x = PAD_X + (t - 1) * (NODE_W + COL_GAP);
+      const req = (trObj && trObj.ll && trObj.ll[t]) ? ` • ${trObj.ll[t].lvl} ур. / ${Number(trObj.ll[t].rep).toFixed(1)}` : '';
+      return `<div class="graph-col-head" style="left:${x}px;color:${TIER_META[t].color};">LL${t} (${cols[t].length})${esc(req)}</div>`;
+    }).join('');
+
+    const chainSet = (focusId && pos[focusId]) ? getChainSet(focusId) : null;
+
+    // Edges
+    const inSet = new Set(Object.keys(pos));
+    let paths = `<defs>
+      <marker id="arr-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#4e5a6c"/></marker>
+      <marker id="arr-hi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#d4a359"/></marker>
+    </defs>`;
+
+    list.forEach(q => {
+      const to = pos[q.id];
+      if (!to) return;
+      (q.prereqs || []).forEach(pid => {
+        if (!inSet.has(pid)) return;
+        const from = pos[pid];
+        const hi = chainSet && chainSet.has(q.id) && chainSet.has(pid);
+        const stroke = hi ? '#d4a359' : '#4e5a6c';
+        const sw = hi ? '2.5' : '1.4';
+        const op = chainSet ? (hi ? '1' : '0.15') : '0.65';
+        const marker = hi ? 'url(#arr-hi)' : 'url(#arr-dim)';
+        let d;
+        if (from.tier === to.tier) {
+          // Same column: curve along right side
+          const x1 = from.x + NODE_W, y1 = from.y + NODE_H / 2;
+          const x2 = to.x + NODE_W, y2 = to.y + NODE_H / 2;
+          const cx = x1 + 26;
+          d = `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`;
+        } else {
+          const x1 = from.x + NODE_W, y1 = from.y + NODE_H / 2;
+          const x2 = to.x, y2 = to.y + NODE_H / 2;
+          const dx = Math.max(40, (x2 - x1) * 0.5);
+          d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+        }
+        paths += `<path class="graph-edge" data-from="${esc(pid)}" data-to="${esc(q.id)}" d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-opacity="${op}" marker-end="${marker}"/>`;
+      });
+    });
+    edgesEl.innerHTML = paths;
+
+    // Nodes
+    const nodesHtml = list.map(q => {
+      const p = pos[q.id];
+      const done = isQuestDone(q.id);
+      const star = isQuestActive(q.id);
+      const kidsCnt = (CHILDREN_MAP[q.id] || []).length;
+      const cls = [
+        'graph-node',
+        done ? 'done' : '',
+        star ? 'starred' : '',
+        q.kappaRequired ? 'kappa' : (q.category === 'season' ? 'season' : (q.category === 'story' ? 'story' : '')),
+        focusId === q.id ? 'focused' : '',
+        (chainSet && !chainSet.has(q.id)) ? 'dimmed' : ''
+      ].filter(Boolean).join(' ');
+      const endTag = kidsCnt > 0 ? `<span class="gn-tag-open">→ ${kidsCnt}</span>` : `<span class="gn-tag-dead">⏹ тупик</span>`;
+      return `
+        <div class="${cls}" style="left:${p.x}px;top:${p.y}px;" data-graph-node="${esc(q.id)}" data-open-quest="${esc(q.id)}">
+          <div class="gn-title">${done ? '✅ ' : (star ? '★ ' : '')}${q.kappaRequired ? '💎 ' : ''}${esc(q.name)}</div>
+          <div class="gn-meta">
+            <span>${esc(q.map)}</span>
+            <span>+${q.xp ? fmt(q.xp) : (q.rewardText ? '🎁' : '0')}</span>
+            ${endTag}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    nodesEl.innerHTML = headersHtml + nodesHtml;
+  }
+
+  function renderAll() {
+    renderHUD();
+    renderRoadmap();
+    renderAdvisor();
+    renderMaps();
+    renderQuestGraph();
+    renderQuests();
+    renderStorySeason();
+    renderTraders();
+  }
+
+  // Events
+  document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+  document.getElementById('modeSelect').addEventListener('change', async e => {
+    const mode = e.target.value;
+    state.mode = mode;
+    saveState();
+    const localDb = pickBestLocalDB(mode);
+    if (localDb) {
+      DB = localDb; rebuildIndexes(); populateTraderFilter(); updateDbBadgeFromCurrent(); renderAll();
+      toast(`Загружена база: ${mode} (${DB.quests.length} кв.)`, 'green');
+      return;
+    }
+    if (window.location.protocol === 'file:') {
+      toast(`⚠️ Для режима ${mode} запусти: node update_db.js ${mode} в папке d:\\Tarkov_Tracker_1_1`);
+      return;
+    }
+    await syncFromTarkovDev(mode, false);
+  });
+
+  document.getElementById('btnSyncApi').addEventListener('click', () => syncFromTarkovDev(state.mode, false));
+
+  document.getElementById('inputLevel').addEventListener('change', e => {
+    const v = Math.max(1, Math.min(79, parseInt(e.target.value, 10) || 1));
+    state.level = v;
+    if (state.xp < xpForLevel(v)) state.xp = xpForLevel(v);
+    saveState(); renderAll();
+  });
+
+  document.getElementById('inputXp').addEventListener('change', e => {
+    const v = Math.max(0, parseInt(e.target.value, 10) || 0);
+    state.xp = v;
+    state.level = levelFromXp(v);
+    saveState(); renderAll();
+  });
+
+  document.getElementById('autoToggle').addEventListener('click', () => {
+    state.autoSync = !state.autoSync;
+    saveState(); renderHUD();
+    toast(state.autoSync ? '⚡ Авто-начисление XP и репы включено' : 'Авто-начисление выключено');
+  });
+
+  document.getElementById('btnExport').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `eft_${state.mode}_lvl${state.level}.json`;
+    a.click(); URL.revokeObjectURL(a.href);
+    toast('Прогресс экспортирован в JSON', 'green');
+  });
+
+  document.getElementById('btnImport').addEventListener('click', () => document.getElementById('importFile').click());
+  document.getElementById('importFile').addEventListener('change', e => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const d = JSON.parse(reader.result);
+        const b = defaultState();
+        state = { ...b, ...d, reps: { ...b.reps, ...(d.reps || {}) }, completed: d.completed || {}, collector: d.collector || {}, ui: { ...b.ui, ...(d.ui || {}) } };
+        saveState(); switchTab(state.ui.tab || 'advisor'); renderAll();
+        toast('Прогресс импортирован!', 'green');
+      } catch { toast('Ошибка чтения JSON'); }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById('btnReset').addEventListener('click', () => {
+    if (!confirm('Сбросить весь прогресс (уровень, XP, квесты, репутацию и Коллекционера)?')) return;
+    const mode = state.mode;
+    state = defaultState();
+    state.mode = mode;
+    saveState(); switchTab('advisor'); renderAll();
+    toast('Прогресс сброшен');
+  });
+
+  ['qSearch', 'qPhase', 'qTrader', 'qStatus', 'qLimit'].forEach(id => {
+    document.getElementById(id).addEventListener('input', renderQuests);
+    document.getElementById(id).addEventListener('change', renderQuests);
+  });
+  document.getElementById('qKappaOnly').addEventListener('click', () => { state.ui.qKappaOnly = !state.ui.qKappaOnly; saveState(); renderQuests(); });
+  document.getElementById('questsHideDone').addEventListener('click', () => { state.ui.questsHideDone = !state.ui.questsHideDone; saveState(); renderQuests(); });
+  document.getElementById('roadmapHideDone').addEventListener('click', () => { state.ui.roadmapHideDone = !state.ui.roadmapHideDone; saveState(); renderRoadmap(); });
+  document.getElementById('tierGroupTrader').addEventListener('click', () => { state.ui.tierGroupBy = 'trader'; state.ui.selectedTierGroup = null; saveState(); renderRoadmap(); });
+  document.getElementById('tierGroupMap').addEventListener('click', () => { state.ui.tierGroupBy = 'map'; state.ui.selectedTierGroup = null; saveState(); renderRoadmap(); });
+  document.getElementById('storySubSeason').addEventListener('click', () => { state.ui.storySub = 'season'; saveState(); renderStorySeason(); });
+  document.getElementById('storySubMain').addEventListener('click', () => { state.ui.storySub = 'story'; saveState(); renderStorySeason(); });
+  document.getElementById('storyHideDone').addEventListener('click', () => { state.ui.storyHideDone = state.ui.storyHideDone === false ? true : false; saveState(); renderStorySeason(); });
+  document.getElementById('graphTraderSelect').addEventListener('change', e => { state.ui.graphTrader = e.target.value; state.ui.graphFocusId = null; saveState(); renderQuestGraph(); });
+  document.getElementById('graphChainsOnly').addEventListener('click', () => { state.ui.graphChainsOnly = !state.ui.graphChainsOnly; saveState(); renderQuestGraph(); });
+  document.getElementById('graphHideDone').addEventListener('click', () => { state.ui.graphHideDone = !state.ui.graphHideDone; saveState(); renderQuestGraph(); });
+  document.getElementById('graphZoomIn').addEventListener('click', () => { state.ui.graphZoom = Math.min(1.5, Number(((state.ui.graphZoom || 1) + 0.1).toFixed(2))); saveState(); renderQuestGraph(); });
+  document.getElementById('graphZoomOut').addEventListener('click', () => { state.ui.graphZoom = Math.max(0.5, Number(((state.ui.graphZoom || 1) - 0.1).toFixed(2))); saveState(); renderQuestGraph(); });
+  document.getElementById('graphClearFocus').addEventListener('click', () => {
+    state.ui.graphFocusId = null;
+    document.getElementById('graphFocusInput').value = '';
+    saveState(); renderQuestGraph();
+  });
+  document.getElementById('graphFocusInput').addEventListener('change', e => {
+    const val = e.target.value.trim().toLowerCase();
+    const hit = DB.quests.find(q => q.name.toLowerCase() === val) || DB.quests.find(q => q.name.toLowerCase().includes(val));
+    if (hit) {
+      state.ui.graphFocusId = hit.id;
+      if (state.ui.graphTrader !== 'KAPPA' && state.ui.graphTrader !== hit.trader) {
+        state.ui.graphTrader = hit.trader;
+      }
+      saveState(); renderQuestGraph();
+    }
+  });
+  document.getElementById('colSearch').addEventListener('input', renderTraders);
+  document.getElementById('colMissingOnly').addEventListener('click', () => { state.ui.colMissingOnly = !state.ui.colMissingOnly; saveState(); renderTraders(); });
+
+    document.addEventListener('click', e => {
+    if (e.target.id === 'questModalBackdrop' || e.target.id === 'btnCloseModal') { closeModal(); return; }
+    if (e.target.id === 'btnGoMapsFromPlan') { switchTab('maps'); return; }
+    const selTier = e.target.closest('[data-select-tier]');
+    if (selTier) { state.ui.tier = parseInt(selTier.dataset.selectTier, 10) || 1; state.ui.selectedTierGroup = null; saveState(); renderRoadmap(); return; }
+    const selTierGroup = e.target.closest('[data-select-tier-group]');
+    if (selTierGroup) {
+      const k = selTierGroup.dataset.selectTierGroup;
+      state.ui.selectedTierGroup = (state.ui.selectedTierGroup === k) ? null : k;
+      saveState(); renderRoadmap(); return;
+    }
+    const toggleAct = e.target.closest('[data-toggle-active]');
+    if (toggleAct) { toggleActive(toggleAct.dataset.toggleActive); return; }
+    const toggleSpec = e.target.closest('[data-toggle-special]');
+    if (toggleSpec) {
+      const sid = toggleSpec.dataset.toggleSpecial;
+      if (state.specialDone[sid]) delete state.specialDone[sid];
+      else state.specialDone[sid] = true;
+      saveState(); renderHUD(); renderStorySeason(); return;
+    }
+    const markChain = e.target.closest('[data-mark-chain]');
+    if (markChain) {
+      const qid = markChain.dataset.markChain;
+      markWithAncestors(qid);
+      openQuestModal(qid);
+      return;
+    }
+    const toggleQ = e.target.closest('[data-toggle-quest]');
+    if (toggleQ) {
+      const qid = toggleQ.dataset.toggleQuest;
+      const rf = toggleQ.dataset.refreshModal;
+      toggleQuest(qid);
+      if (rf) openQuestModal(rf);
+      return;
+    }
+    const openQ = e.target.closest('[data-open-quest]');
+    if (openQ) { openQuestModal(openQ.dataset.openQuest); return; }
+    const focusG = e.target.closest('[data-focus-graph]');
+    if (focusG) {
+      const qid = focusG.dataset.focusGraph;
+      const q = QUEST_BY_ID[qid];
+      if (q) {
+        state.ui.graphFocusId = qid;
+        state.ui.graphTrader = TRADER_BY_NAME[q.trader] ? q.trader : 'KAPPA';
+        document.getElementById('graphFocusInput').value = q.name;
+        closeModal();
+        switchTab('graph');
+        renderQuestGraph();
+      }
+      return;
+    }
+    const selMap = e.target.closest('[data-select-map]');
+    if (selMap) { state.ui.selectedMap = selMap.dataset.selectMap; saveState(); renderMaps(); return; }
+    const mfBtn = e.target.closest('.map-filter');
+    if (mfBtn) { state.ui.mapFilter = mfBtn.dataset.mf; saveState(); renderMaps(); return; }
+    const repDelta = e.target.closest('[data-rep-delta]');
+    if (repDelta) {
+      const [tid, ds] = repDelta.dataset.repDelta.split(':');
+      state.reps[tid] = Number((Number(state.reps[tid] || 0) + parseFloat(ds)).toFixed(2));
+      saveState(); renderAll(); return;
+    }
+    const colToggle = e.target.closest('[data-toggle-col]');
+    if (colToggle) {
+      const cid = colToggle.dataset.toggleCol;
+      if (state.collector[cid]) delete state.collector[cid]; else state.collector[cid] = true;
+      saveState(); renderHUD(); renderAdvisor(); renderTraders(); return;
+    }
+  });
+
+  document.addEventListener('change', e => {
+    const repInput = e.target.closest('[data-rep-input]');
+    if (repInput) {
+      const tid = repInput.dataset.repInput;
+      state.reps[tid] = Number((parseFloat(repInput.value) || 0).toFixed(2));
+      saveState(); renderAll();
+    }
+  });
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  // Snow effect (UNTAR Winter vibe)
+  const snowCanvas = document.getElementById('snowCanvas');
+  const snowCtx = snowCanvas ? snowCanvas.getContext('2d') : null;
+  let snowRaf = null, snowFlakes = [];
+  function resizeSnow() {
+    if (!snowCanvas) return;
+    snowCanvas.width = window.innerWidth;
+    snowCanvas.height = window.innerHeight;
+  }
+  function initSnow() {
+    if (!snowCanvas) return;
+    resizeSnow();
+    snowFlakes = Array.from({ length: 48 }, () => ({
+      x: Math.random() * snowCanvas.width,
+      y: Math.random() * snowCanvas.height,
+      r: 0.8 + Math.random() * 2.1,
+      vy: 0.35 + Math.random() * 0.85,
+      vx: -0.25 + Math.random() * 0.5,
+      a: 0.25 + Math.random() * 0.45
+    }));
+  }
+  function tickSnow() {
+    if (!snowCtx || state.ui.snow === false) { snowRaf = null; return; }
+    snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+    for (const f of snowFlakes) {
+      f.y += f.vy; f.x += f.vx + Math.sin(f.y * 0.015) * 0.25;
+      if (f.y > snowCanvas.height + 6) { f.y = -6; f.x = Math.random() * snowCanvas.width; }
+      if (f.x > snowCanvas.width + 6) f.x = -6;
+      if (f.x < -6) f.x = snowCanvas.width + 6;
+      snowCtx.beginPath();
+      snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      snowCtx.fillStyle = `rgba(210, 236, 255, ${f.a})`;
+      snowCtx.fill();
+    }
+    snowRaf = requestAnimationFrame(tickSnow);
+  }
+  function setSnowEnabled(on) {
+    state.ui.snow = !!on;
+    const btn = document.getElementById('snowToggle');
+    if (btn) btn.classList.toggle('active', !!on);
+    if (!snowCtx) return;
+    if (on) {
+      if (!snowFlakes.length) initSnow();
+      if (!snowRaf) tickSnow();
+    } else {
+      if (snowRaf) { cancelAnimationFrame(snowRaf); snowRaf = null; }
+      snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+    }
+  }
+  window.addEventListener('resize', resizeSnow);
+  document.getElementById('snowToggle').addEventListener('click', () => { setSnowEnabled(state.ui.snow === false); saveState(); });
+
+  // Boot
+  async function boot() {
+    if (SITE_CONFIG.youtubeUrl) {
+      const yt = document.getElementById('ytLink');
+      if (yt) { yt.href = SITE_CONFIG.youtubeUrl; yt.style.display = 'inline-flex'; }
+    }
+    if (!IS_LOCAL_SERVER) {
+      const syncBtn = document.getElementById('btnSyncApi');
+      if (syncBtn) syncBtn.style.display = 'none';
+    }
+    if (IS_LOCAL_SERVER) {
+      try {
+        const res = await fetch('/api/progress');
+        const j = await res.json();
+        if (j.exists && j.data) {
+          state = mergeState(j.data);
+          setSaveBadge('live', '💾 Загружено из progress.json');
+        } else {
+          setSaveBadge('live', '💾 Сохранение в progress.json активно');
+          pushProgressToDisk();
+        }
+      } catch {
+        setSaveBadge('fallback', '⚠️ Нет связи с server.js (localStorage)');
+      }
+    } else if (IS_HTTP) {
+      setSaveBadge('live', '💾 Прогресс в браузере');
+    } else {
+      setSaveBadge('fallback', '⚠️ file:// — для сохранения на диск запускай start.bat');
+    }
+    setSnowEnabled(state.ui.snow !== false);
+    const bootDb = pickBestLocalDB(state.mode);
+    if (bootDb) DB = bootDb;
+    rebuildIndexes();
+    populateTraderFilter();
+    updateDbBadgeFromCurrent();
+    switchTab(state.ui.tab || 'roadmap');
+    renderAll();
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
