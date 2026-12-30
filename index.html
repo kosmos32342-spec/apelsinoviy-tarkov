@@ -652,6 +652,7 @@
     <button class="tab-btn active" data-tab="roadmap">📊 По уровням <span class="tab-count" id="cntRoadmap">0/0</span></button>
     <button class="tab-btn" data-tab="advisor">⭐ Мой план <span class="tab-count" id="cntActive">0</span></button>
     <button class="tab-btn" data-tab="maps">🗺️ По картам <span class="tab-count" id="cntMapsActive">0</span></button>
+    <button class="tab-btn" data-tab="bytrader">👤 По торговцам <span class="tab-count" id="cntByTrader">0</span></button>
     <button class="tab-btn" data-tab="graph">🕸️ Дерево</button>
     <button class="tab-btn" data-tab="quests">🔍 Все квесты <span class="tab-count" id="cntDone">0/0</span></button>
     <button class="tab-btn" data-tab="story">📖 Сезон и Сюжет <span class="tab-count" id="cntStory">0/25</span></button>
@@ -736,6 +737,33 @@
         </div>
       </div>
       <div id="selectedMapQuests"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2A: BY TRADER (MIRRORS MAPS) -->
+  <section id="tab-bytrader" class="tab-pane">
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">👤 Выбери торговца</h2>
+        <span class="muted mono" style="font-size:12px;">Остаток квестов по уровням I / II / III / IV</span>
+      </div>
+      <div class="grid-4" id="byTraderGrid"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title" id="selectedTraderTitle">Квесты торговца</h2>
+        <div class="filters" style="margin:0;">
+          <button class="btn btn-sm trader-tab-filter active" data-tf="open">Все LL</button>
+          <button class="btn btn-sm trader-tab-filter" data-tf="ll1">LL1</button>
+          <button class="btn btn-sm trader-tab-filter" data-tf="ll2">LL2</button>
+          <button class="btn btn-sm trader-tab-filter" data-tf="ll3">LL3</button>
+          <button class="btn btn-sm trader-tab-filter" data-tf="ll4">LL4</button>
+          <button class="btn btn-sm trader-tab-filter" data-tf="active">⭐ В плане</button>
+          <button class="btn btn-sm trader-tab-filter" data-tf="done">✅ Выполнено</button>
+        </div>
+      </div>
+      <div id="selectedTraderQuests"></div>
     </div>
   </section>
 
@@ -1037,6 +1065,8 @@
         tab: 'roadmap',
         selectedMap: 'Лес',
         mapFilter: 'open',
+        selectedTraderTab: 'Прапор',
+        traderTabFilter: 'open',
         qKappaOnly: false,
         colMissingOnly: false,
         roadmapHideDone: true,
@@ -2102,6 +2132,94 @@
     box.innerHTML = ordered.length ? ordered.slice(0, 220).map(x => renderQuestRow(x.q, x.indent)).join('') : `<div class="empty-state">На карте «${esc(curMap)}» нет квестов в этом фильтре.</div>`;
   }
 
+  function renderByTrader() {
+    const grid = document.getElementById('byTraderGrid');
+    const box = document.getElementById('selectedTraderQuests');
+    const titleEl = document.getElementById('selectedTraderTitle');
+    if (!grid || !box || !titleEl) return;
+
+    const priority = ['Прапор', 'Терапевт', 'Лыжник', 'Миротворец', 'Механик', 'Барахольщик', 'Егерь', 'Сюжет', 'Скупщик'];
+    const names = [...new Set(DB.quests.map(q => q.trader).filter(Boolean))].sort((a, b) => {
+      const ia = priority.indexOf(a);
+      const ib = priority.indexOf(b);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return a.localeCompare(b, 'ru');
+    });
+
+    const curTrader = names.includes(state.ui.selectedTraderTab) ? state.ui.selectedTraderTab : (names[0] || 'Прапор');
+    let openTradersCnt = 0;
+
+    grid.innerHTML = names.map(t => {
+      const tAll = DB.quests.filter(q => q.trader === t);
+      const tOpen = tAll.filter(q => !isQuestDone(q.id));
+      if (tOpen.length > 0) openTradersCnt++;
+      const c = [0, 0, 0, 0, 0];
+      tOpen.forEach(q => { c[getQuestTier(q)]++; });
+      const sel = curTrader === t ? ' selected' : '';
+      return `
+        <div class="map-card${sel}" data-select-trader-tab="${esc(t)}">
+          <div class="map-card-head">
+            <span class="map-card-title" style="display:flex;align-items:center;gap:7px;"><span class="trader-dot" style="background:${traderColor(t)};"></span>${esc(t)}</span>
+            <span class="map-card-num${tOpen.length ? '' : ' zero'}">${tOpen.length}</span>
+          </div>
+          <div class="map-card-foot">
+            <span>I:${c[1]} • II:${c[2]} • III:${c[3]} • IV:${c[4]}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const badge = document.getElementById('cntByTrader');
+    if (badge) badge.textContent = String(openTradersCnt);
+
+    const tf = state.ui.traderTabFilter || 'open';
+    titleEl.textContent = `👤 ${curTrader} — по уровням квестов (LL1–LL4)`;
+    document.querySelectorAll('.trader-tab-filter').forEach(b => b.classList.toggle('active', b.dataset.tf === tf));
+
+    const trAll = DB.quests.filter(q => q.trader === curTrader);
+    const trDoneCnt = trAll.filter(q => isQuestDone(q.id)).length;
+    const doneFilterBtn = document.querySelector('.trader-tab-filter[data-tf="done"]');
+    if (doneFilterBtn) doneFilterBtn.textContent = `✅ Выполнено (${trDoneCnt})`;
+
+    if (tf === 'open') {
+      const openQs = trAll.filter(q => !isQuestDone(q.id));
+      if (!openQs.length) {
+        box.innerHTML = `<div class="empty-state">У торговца «${esc(curTrader)}» все квесты выполнены!</div>`;
+        return;
+      }
+      let openedFirst = false;
+      box.innerHTML = [1, 2, 3, 4].map(t => {
+        const tqs = openQs.filter(q => getQuestTier(q) === t);
+        if (!tqs.length) return '';
+        const isOpen = !openedFirst;
+        openedFirst = true;
+        const ordered = orderQuestsInSequence(tqs);
+        return `
+          <details class="map-ll-details"${isOpen ? ' open' : ''}>
+            <summary class="map-ll-heading" style="color:${TIER_META[t].color};">
+              <span>${TIER_META[t].label}</span>
+              <span>${tqs.length} кв. ▾</span>
+            </summary>
+            <div style="margin-bottom:8px;">${ordered.map(x => renderQuestRow(x.q, x.indent)).join('')}</div>
+          </details>
+        `;
+      }).join('');
+      return;
+    }
+
+    let qs = trAll;
+    if (tf === 'll1' || tf === 'll2' || tf === 'll3' || tf === 'll4') {
+      const want = parseInt(tf.slice(2), 10);
+      qs = qs.filter(q => getQuestTier(q) === want && !isQuestDone(q.id));
+    } else if (tf === 'active') qs = qs.filter(q => isQuestActive(q.id));
+    else if (tf === 'done') qs = qs.filter(q => isQuestDone(q.id));
+
+    const ordered = orderQuestsInSequence(qs);
+    box.innerHTML = ordered.length ? ordered.slice(0, 220).map(x => renderQuestRow(x.q, x.indent)).join('') : `<div class="empty-state">У торговца «${esc(curTrader)}» нет квестов в этом фильтре.</div>`;
+  }
+
   function formatObjHtml(text) {
     return esc(text)
       .replace(/(\(×\d+\))/g, '<span class="cnt-hl">$1</span>')
@@ -2903,6 +3021,7 @@
     renderRoadmap();
     renderAdvisor();
     renderMaps();
+    renderByTrader();
     renderQuestGraph();
     renderQuests();
     renderStorySeason();
@@ -3097,6 +3216,10 @@
     if (selMap) { state.ui.selectedMap = selMap.dataset.selectMap; saveState(); renderMaps(); return; }
     const mfBtn = e.target.closest('.map-filter');
     if (mfBtn) { state.ui.mapFilter = mfBtn.dataset.mf; saveState(); renderMaps(); return; }
+    const selTrTab = e.target.closest('[data-select-trader-tab]');
+    if (selTrTab) { state.ui.selectedTraderTab = selTrTab.dataset.selectTraderTab; saveState(); renderByTrader(); return; }
+    const tfBtn = e.target.closest('.trader-tab-filter');
+    if (tfBtn) { state.ui.traderTabFilter = tfBtn.dataset.tf; saveState(); renderByTrader(); return; }
     const repDelta = e.target.closest('[data-rep-delta]');
     if (repDelta) {
       const [tid, ds] = repDelta.dataset.repDelta.split(':');
