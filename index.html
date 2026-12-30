@@ -2595,6 +2595,7 @@
     const bulkBtn = missingAnc.length > 0
       ? `<button class="btn btn-sm btn-cyan" style="margin-top:8px;width:100%;justify-content:center;" data-mark-chain="${esc(q.id)}">✓ Отметить + предыдущие (${missingAnc.length})</button>`
       : '';
+    const act = isQuestActive(q.id);
 
     document.getElementById('questModalContent').innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;">
@@ -2608,6 +2609,7 @@
             <span class="badge b-xp">+${fmt(q.xp)} XP</span>
             ${q.rep ? `<span class="badge b-map">${q.rep > 0 ? '+' : ''}${q.rep.toFixed(2)} реп.</span>` : ''}
             ${q.kappaRequired ? '<span class="badge b-kappa">💎 КАППА</span>' : ''}
+            <button class="btn btn-sm ${act ? 'btn-amber' : ''}" data-toggle-active="${esc(q.id)}" data-refresh-modal="${esc(q.id)}" ${st === 'done' ? 'disabled style="opacity:.4"' : ''}>${act ? '★ В плане' : '☆ В план'}</button>
             <button class="btn btn-sm btn-cyan" data-focus-graph="${esc(q.id)}">🕸️ На карте</button>
             <a class="btn btn-sm btn-amber" href="${esc(ruWikiUrl)}" target="_blank" rel="noopener">RU Вики (скрины) ↗</a>
             ${q.wikiLink ? `<a class="btn btn-sm" href="${esc(q.wikiLink)}" target="_blank" rel="noopener">EN Вики ↗</a>` : ''}
@@ -2636,6 +2638,9 @@
         <div class="flow-col" style="border-color:var(--amber);text-align:center;">
           <h4>Текущий квест</h4>
           <div style="font-weight:700;margin-bottom:8px;">${esc(q.name)}</div>
+          <button class="btn ${act ? 'btn-amber' : ''}" style="width:100%;justify-content:center;margin-bottom:8px;" data-toggle-active="${esc(q.id)}" data-refresh-modal="${esc(q.id)}" ${st === 'done' ? 'disabled style="opacity:.4"' : ''}>
+            ${act ? '★ Убрать из плана' : '☆ Добавить в план'}
+          </button>
           <button class="btn ${st === 'done' ? 'btn-danger' : 'btn-green'}" style="width:100%;justify-content:center;" data-toggle-quest="${esc(q.id)}" data-refresh-modal="${esc(q.id)}">
             ${st === 'done' ? 'Снять отметку' : 'Отметить выполненным ✓'}
           </button>
@@ -3029,7 +3034,14 @@
       saveState(); renderRoadmap(); return;
     }
     const toggleAct = e.target.closest('[data-toggle-active]');
-    if (toggleAct) { toggleActive(toggleAct.dataset.toggleActive); return; }
+    if (toggleAct) {
+      const qid = toggleAct.dataset.toggleActive;
+      const rf = toggleAct.dataset.refreshModal;
+      toggleActive(qid);
+      if (rf) openQuestModal(rf);
+      if (globalSearchDrop && globalSearchDrop.classList.contains('open')) renderGlobalSearchResults();
+      return;
+    }
     const toggleSpec = e.target.closest('[data-toggle-special]');
     if (toggleSpec) {
       const sid = toggleSpec.dataset.toggleSpecial;
@@ -3050,6 +3062,7 @@
       const rf = toggleQ.dataset.refreshModal;
       toggleQuest(qid);
       if (rf) openQuestModal(rf);
+      if (globalSearchDrop && globalSearchDrop.classList.contains('open')) renderGlobalSearchResults();
       return;
     }
     const findItem = e.target.closest('[data-find-item]');
@@ -3231,15 +3244,20 @@
     } else {
       globalSearchDrop.innerHTML = globalSearchMatches.map(({ q, reason }) => {
         const done = isQuestDone(q.id);
+        const act = isQuestActive(q.id);
         const tier = getQuestTier(q);
-        return `<div class="gs-item" data-open-quest="${esc(q.id)}">
-          <div style="min-width:0;flex:1;">
+        return `<div class="gs-item">
+          <div class="row-actions" style="padding-top:0;">
+            <button class="check-btn${done ? ' checked' : ''}" data-toggle-quest="${esc(q.id)}" title="Отметить выполненным">✓</button>
+            <button class="star-btn${act ? ' active' : ''}" data-toggle-active="${esc(q.id)}" title="${act ? 'Убрать из плана' : 'Добавить в мой план'}" ${done ? 'disabled style="opacity:.3"' : ''}>${act ? '★' : '☆'}</button>
+          </div>
+          <div style="min-width:0;flex:1;" data-open-quest="${esc(q.id)}">
             <div class="gs-item-title">${done ? '✅ ' : ''}${esc(q.name)}</div>
             <div class="gs-item-sub">
               <span class="trader-dot" style="background:${traderColor(q.trader)};width:6px;height:6px;margin-right:4px;"></span>${esc(q.trader)} • ${esc(q.map)}${reason ? ` • <span style="color:var(--amber);">${esc(reason)}</span>` : ''}
             </div>
           </div>
-          <div style="flex-shrink:0;">${tierBadge(tier)}</div>
+          <div style="flex-shrink:0;" data-open-quest="${esc(q.id)}">${tierBadge(tier)}</div>
         </div>`;
       }).join('');
     }
